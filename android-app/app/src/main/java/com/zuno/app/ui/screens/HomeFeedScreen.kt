@@ -1,0 +1,786 @@
+package com.zuno.app.ui.screens
+
+import android.content.Intent
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CardGiftcard
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Compare
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import com.zuno.app.core.model.VideoPost
+import com.zuno.app.core.model.VirtualGiftItem
+import com.zuno.app.core.model.ZunoDomainRules
+import com.zuno.app.core.theme.MidnightAbyss
+import com.zuno.app.core.theme.NeonCyan
+import com.zuno.app.core.theme.NeonPink
+import com.zuno.app.core.theme.RoseAlert
+import com.zuno.app.core.theme.TextMuted
+import com.zuno.app.core.theme.TextPrimary
+import com.zuno.app.core.theme.VioletAccent
+import com.zuno.app.media.VideoPlaybackManager
+import com.zuno.app.ui.components.BuyCoinsDialog
+import com.zuno.app.ui.components.CommentsBottomSheet
+import com.zuno.app.ui.components.GiftPickerBottomSheet
+import com.zuno.app.ui.components.ZunoAvatar
+import com.zuno.app.ui.components.ZunoBlueTickBadge
+import com.zuno.app.ui.components.ZunoMediaImage
+import com.zuno.app.ui.components.buildFilterColorFilter
+import com.zuno.app.ui.components.parseColorHexOrNull
+import com.zuno.app.ui.state.FeedFilterTab
+import com.zuno.app.ui.state.ZunoMainViewModel
+import com.zuno.app.ui.state.ZunoUiState
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+fun HomeFeedScreen(
+    uiState: ZunoUiState,
+    viewModel: ZunoMainViewModel,
+    playbackManager: VideoPlaybackManager,
+    pagerState: PagerState,
+    onOpenSearch: () -> Unit,
+    onOpenLive: () -> Unit,
+    onOpenCreateDuet: () -> Unit,
+    onOpenCreatorProfile: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val playbackState by playbackManager.state.collectAsStateWithLifecycle()
+    var commentSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
+    var giftSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
+    var showBuyCoinsDialog by remember { mutableStateOf(false) }
+    var captionsEnabled by remember(uiState.local.privacySettings.autoCaptionsDefault) {
+        mutableStateOf(uiState.local.privacySettings.autoCaptionsDefault)
+    }
+
+    val visibleVideos = remember(uiState.videos, uiState.selectedFeedTab, uiState.followingUids, uiState.currentUser?.uid) {
+        when (uiState.selectedFeedTab) {
+            FeedFilterTab.FOLLOWING -> {
+                val myUid = uiState.currentUser?.uid
+                uiState.videos.filter { uiState.followingUids.contains(it.creatorUid) || it.creatorUid == myUid }
+            }
+            FeedFilterTab.FOR_YOU, FeedFilterTab.EXPLORE -> uiState.videos
+        }
+    }
+
+    LaunchedEffect(uiState.selectedFeedTab, visibleVideos.size) {
+        if (visibleVideos.isNotEmpty() && pagerState.currentPage >= visibleVideos.size) {
+            pagerState.scrollToPage(0)
+        }
+    }
+
+    LaunchedEffect(visibleVideos, pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .distinctUntilChanged()
+            .collect { page ->
+                val active = visibleVideos.getOrNull(page)
+                playbackManager.bindActiveVideo(active)
+                if (active != null) {
+                    viewModel.recordVideoView(active)
+                    if (active.mediaType == "photo" && active.audioTrackId.isNotBlank()) {
+                        viewModel.audioEngine.startTrack(active.audioTrackId, 0.35f)
+                    } else {
+                        viewModel.audioEngine.stop()
+                    }
+                } else {
+                    viewModel.audioEngine.stop()
+                }
+            }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            playbackManager.pause()
+            viewModel.audioEngine.stop()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MidnightAbyss),
+    ) {
+        when {
+            uiState.isFeedLoading && visibleVideos.isEmpty() -> {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CircularProgressIndicator(color = NeonCyan)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Loading ZUNO feed...", color = TextMuted)
+                }
+            }
+
+            uiState.feedError != null && visibleVideos.isEmpty() -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(28.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Surface(
+                        color = RoseAlert.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, RoseAlert.copy(alpha = 0.6f)),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = "Could not load video feed",
+                                color = RoseAlert,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = uiState.feedError,
+                                color = TextPrimary,
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = { viewModel.retryFeed() },
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = MidnightAbyss),
+                            ) {
+                                Icon(Icons.Filled.Refresh, contentDescription = null)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Retry Feed", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+
+            visibleVideos.isEmpty() -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = if (uiState.selectedFeedTab == FeedFilterTab.FOLLOWING) {
+                            "Follow creators on For You or Explore to see their videos here."
+                        } else {
+                            "No videos published yet. Tap + below to share the first video!"
+                        },
+                        color = TextMuted,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = { viewModel.retryFeed() },
+                        colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = MidnightAbyss),
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Refresh Feed", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            else -> {
+                VerticalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 0,
+                    key = { idx -> visibleVideos.getOrNull(idx)?.id ?: "empty_$idx" },
+                ) { page ->
+                    val video = visibleVideos.getOrNull(page) ?: return@VerticalPager
+                    val isCurrentPage = pagerState.currentPage == page
+                    val isLiked = uiState.likedVideoIds.contains(video.id)
+                    val isSaved = uiState.local.savedVideoIds.contains(video.id)
+                    val isFollowing = uiState.followingUids.contains(video.creatorUid)
+                    val isOwnVideo = uiState.currentUser?.uid == video.creatorUid
+                    val photoFilter = remember(video.filterStyle) { buildFilterColorFilter(video.filterStyle) }
+                    val tintOverlay = remember(video.filterTint) { parseColorHexOrNull(video.filterTint) }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MidnightAbyss)
+                            .clickable {
+                                if (isCurrentPage && video.mediaType != "photo") {
+                                    playbackManager.togglePlayPause()
+                                }
+                            },
+                    ) {
+                        if (isCurrentPage && video.mediaType != "photo") {
+                            AndroidView(
+                                factory = { ctx ->
+                                    PlayerView(ctx).apply {
+                                        useController = false
+                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                        layoutParams = FrameLayout.LayoutParams(
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                        )
+                                        player = playbackManager.getOrCreatePlayer()
+                                    }
+                                },
+                                update = { playerView ->
+                                    val exo = playbackManager.getOrCreatePlayer()
+                                    if (playerView.player !== exo) {
+                                        playerView.player = exo
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+
+                        // Keep thumbnail visible under player until first frame renders, or always for photos / adjacent pages
+                        if (video.mediaType == "photo" || !isCurrentPage || playbackState.activeVideoId != video.id || !playbackState.hasFirstFrame) {
+                            ZunoMediaImage(
+                                source = video.thumbnail,
+                                contentDescription = video.caption,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                colorFilter = photoFilter,
+                            )
+                        }
+
+                        if (tintOverlay != null) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(tintOverlay.copy(alpha = 0.24f)),
+                            )
+                        }
+
+                        // Bottom gradient
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(290.dp)
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, MidnightAbyss.copy(alpha = 0.92f))
+                                    )
+                                ),
+                        )
+
+                        if (isCurrentPage && playbackState.isBuffering && playbackState.errorMessage == null) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.align(Alignment.Center),
+                                color = NeonCyan,
+                            )
+                        }
+
+                        if (isCurrentPage && playbackState.isPausedByUser && !playbackState.isPhotoPost && playbackState.errorMessage == null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .clip(CircleShape)
+                                    .background(MidnightAbyss.copy(alpha = 0.55f))
+                                    .align(Alignment.Center),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = "Paused",
+                                    tint = TextPrimary,
+                                    modifier = Modifier.size(38.dp),
+                                )
+                            }
+                        }
+
+                        if (isCurrentPage && playbackState.errorMessage != null) {
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.Center)
+                                    .padding(horizontal = 24.dp),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MidnightAbyss.copy(alpha = 0.88f),
+                                border = BorderStroke(1.dp, RoseAlert),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(18.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Text(
+                                        text = playbackState.errorMessage ?: "Playback failed.",
+                                        color = TextPrimary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Button(
+                                        onClick = { playbackManager.retry() },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = NeonCyan,
+                                            contentColor = MidnightAbyss,
+                                        ),
+                                    ) {
+                                        Icon(Icons.Filled.Refresh, contentDescription = null)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Retry", fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Right-side action column (parity with Web HomeScreen.tsx)
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 12.dp, bottom = 18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.BottomCenter) {
+                                ZunoAvatar(
+                                    photoUrl = video.creatorAvatar,
+                                    displayName = video.creatorName,
+                                    size = 46.dp,
+                                    borderColor = NeonCyan,
+                                    onClick = { onOpenCreatorProfile(video.creatorUid) },
+                                )
+                                if (!isOwnVideo) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (isFollowing) Color(0xFF1E293B) else NeonPink)
+                                            .clickable { viewModel.toggleFollow(video.creatorUid) }
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    ) {
+                                        Text(
+                                            text = if (isFollowing) "✓" else "+",
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                            }
+
+                            FeedActionButton(
+                                icon = if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                tint = if (isLiked) NeonPink else TextPrimary,
+                                label = ZunoDomainRules.formatCompactCount(video.likesCount),
+                                onClick = { viewModel.toggleLike(video) },
+                            )
+
+                            FeedActionButton(
+                                icon = Icons.Filled.ChatBubbleOutline,
+                                tint = TextPrimary,
+                                label = ZunoDomainRules.formatCompactCount(video.commentsCount),
+                                onClick = { commentSheetVideo = video },
+                            )
+
+                            FeedActionButton(
+                                icon = Icons.Filled.CardGiftcard,
+                                tint = Color(0xFFF59E0B),
+                                label = "Gift",
+                                onClick = { giftSheetVideo = video },
+                            )
+
+                            FeedActionButton(
+                                icon = if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+                                tint = if (isSaved) NeonCyan else TextPrimary,
+                                label = if (isSaved) "Saved" else "Save",
+                                onClick = { viewModel.toggleSaveVideo(video.id) },
+                            )
+
+                            FeedActionButton(
+                                icon = Icons.Filled.Compare,
+                                tint = TextPrimary,
+                                label = "Duet",
+                                onClick = {
+                                    viewModel.startDuet(video)
+                                    onOpenCreateDuet()
+                                },
+                            )
+
+                            FeedActionButton(
+                                icon = Icons.Filled.Share,
+                                tint = TextPrimary,
+                                label = "Share",
+                                onClick = {
+                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(
+                                            Intent.EXTRA_TEXT,
+                                            "Watch ${video.creatorName} on ZUNO: ${video.caption.ifBlank { video.title }}"
+                                        )
+                                    }
+                                    context.startActivity(Intent.createChooser(sendIntent, "Share ZUNO Video"))
+                                },
+                            )
+
+                            FeedActionButton(
+                                icon = Icons.Filled.Visibility,
+                                tint = TextMuted,
+                                label = ZunoDomainRules.formatCompactCount(video.viewsCount),
+                                onClick = {},
+                            )
+                        }
+
+                        // Bottom-left creator, CC & caption info
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth(0.76f)
+                                .padding(start = 14.dp, bottom = 18.dp),
+                        ) {
+                            if (captionsEnabled && (video.caption.isNotBlank() || video.title.isNotBlank())) {
+                                Surface(
+                                    color = MidnightAbyss.copy(alpha = 0.72f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.35f)),
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                ) {
+                                    Text(
+                                        text = video.caption.ifBlank { video.title },
+                                        color = TextPrimary,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.clickable { onOpenCreatorProfile(video.creatorUid) },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = video.creatorName,
+                                    color = TextPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (video.creatorBlueTick) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    ZunoBlueTickBadge()
+                                }
+                                if (video.creatorZunoId.isNotBlank()) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "ID ${video.creatorZunoId}",
+                                        color = NeonCyan,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+
+                            if (video.caption.isNotBlank() || video.title.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = video.caption.ifBlank { video.title },
+                                    color = TextPrimary.copy(alpha = 0.92f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                                    Icon(
+                                        imageVector = if (playbackState.isPlaying && isCurrentPage) Icons.Filled.Pause else Icons.Filled.MusicNote,
+                                        contentDescription = null,
+                                        tint = NeonCyan,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = video.audioLabel.ifBlank { "Original Audio" },
+                                        color = TextMuted,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Surface(
+                                    color = if (captionsEnabled) NeonCyan.copy(alpha = 0.22f) else MidnightAbyss.copy(alpha = 0.55f),
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = BorderStroke(1.dp, if (captionsEnabled) NeonCyan else TextMuted.copy(alpha = 0.4f)),
+                                    modifier = Modifier.clickable { captionsEnabled = !captionsEnabled },
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Filled.ClosedCaption, contentDescription = "CC", tint = if (captionsEnabled) NeonCyan else TextMuted, modifier = Modifier.size(13.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text("CC", color = if (captionsEnabled) NeonCyan else TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Gift celebration burst banner
+        val burst = uiState.lastGiftBurst
+        if (burst != null) {
+            Surface(
+                color = VioletAccent.copy(alpha = 0.94f),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, NeonCyan),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 62.dp, start = 16.dp, end = 16.dp)
+                    .clickable { viewModel.clearGiftBurst() },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(burst.emoji, style = MaterialTheme.typography.headlineSmall)
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "${burst.senderName} sent ${burst.giftName} x${burst.combo}!",
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Text(
+                            text = "To ${burst.recipientName} • ${burst.totalCoins} Coins",
+                            color = NeonCyan,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Top Bar: ZUNO | For You | Following | Explore + Live & Search
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "ZUNO",
+                    color = NeonCyan,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Surface(
+                    color = NeonPink.copy(alpha = 0.22f),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, NeonPink.copy(alpha = 0.65f)),
+                    modifier = Modifier.clickable(onClick = onOpenLive),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.LiveTv, contentDescription = "Live", tint = NeonPink, modifier = Modifier.size(13.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("LIVE", color = NeonPink, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(FeedFilterTab.FOR_YOU, FeedFilterTab.FOLLOWING).forEach { tab ->
+                    val selected = uiState.selectedFeedTab == tab
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable { viewModel.selectFeedTab(tab) },
+                    ) {
+                        Text(
+                            text = tab.title,
+                            color = if (selected) TextPrimary else TextMuted,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        if (selected) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(24.dp)
+                                    .height(2.5.dp)
+                                    .background(NeonCyan, RoundedCornerShape(2.dp)),
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "Explore",
+                    color = TextMuted,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.clickable(onClick = onOpenSearch),
+                )
+            }
+
+            IconButton(onClick = onOpenSearch) {
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = "Search Users & Videos",
+                    tint = TextPrimary,
+                )
+            }
+        }
+
+        val activeCommentVideo = commentSheetVideo
+        if (activeCommentVideo != null) {
+            val comments by remember(activeCommentVideo.id) {
+                viewModel.subscribeComments(activeCommentVideo.id)
+            }.collectAsStateWithLifecycle(initialValue = emptyList())
+
+            CommentsBottomSheet(
+                comments = comments,
+                onDismiss = { commentSheetVideo = null },
+                onSubmitComment = { text -> viewModel.addComment(activeCommentVideo, text) },
+                onOpenAuthor = onOpenCreatorProfile,
+            )
+        }
+
+        val activeGiftVideo = giftSheetVideo
+        if (activeGiftVideo != null) {
+            GiftPickerBottomSheet(
+                recipientName = activeGiftVideo.creatorName,
+                userCoins = uiState.effectiveCoins,
+                isOwner = uiState.isOwner,
+                onDismiss = { giftSheetVideo = null },
+                onOpenBuyCoins = {
+                    giftSheetVideo = null
+                    showBuyCoinsDialog = true
+                },
+                onSendGift = { gift: VirtualGiftItem, combo: Int ->
+                    if (viewModel.sendGift(gift, combo, activeGiftVideo.creatorUid, activeGiftVideo.creatorName)) {
+                        giftSheetVideo = null
+                    }
+                },
+            )
+        }
+
+        if (showBuyCoinsDialog) {
+            BuyCoinsDialog(
+                uiState = uiState,
+                onDismiss = { showBuyCoinsDialog = false },
+                onPurchaseCoins = viewModel::purchaseCoins,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeedActionButton(
+    icon: ImageVector,
+    tint: Color,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(MidnightAbyss.copy(alpha = 0.45f))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            color = TextPrimary,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}

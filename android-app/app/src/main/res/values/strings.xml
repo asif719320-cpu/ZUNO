@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ZUNO</string>
+    <string name="zuno_web_client_id">151754180678-ssa21tspli63j25k2oe75pb4qtfqavmv.apps.googleusercontent.com</string>
+    <!-- Optional: Add your real Facebook App ID and Client Token from developers.facebook.com -->
+    <string name="facebook_app_id">REPLACE_FACEBOOK_APP_ID</string>
+    <string name="facebook_client_token">REPLACE_FACEBOOK_CLIENT_TOKEN</string>
+    <string name="zuno_notification_channel_id">zuno_activity_channel</string>
+    <string name="zuno_notification_channel_name">ZUNO Activity &amp; Messages</string>
+</resources>

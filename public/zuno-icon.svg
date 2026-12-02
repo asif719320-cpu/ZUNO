@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="zunoBorder" x1="8" y1="8" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="50%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#A855F7" />
+    </linearGradient>
+    <linearGradient id="zunoBg" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A1438" />
+      <stop offset="100%" stop-color="#140D35" />
+    </linearGradient>
+    <linearGradient id="zunoZ" x1="22" y1="26" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="50%" stop-color="#3B82F6" />
+      <stop offset="100%" stop-color="#9333EA" />
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="url(#zunoBg)" stroke="url(#zunoBorder)" stroke-width="3.5" />
+  <path
+    d="M36 30H88L79 44H53L46 53H75L64 67H39L32 77H84L75 91H22L31 77L58 44H29L36 30Z"
+    fill="url(#zunoZ)"
+  />
+  <path d="M77 51L93 60L77 69V51Z" fill="url(#zunoBorder)" />
+</svg>

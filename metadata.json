@@ -1,0 +1,6 @@
+{
+  "name": "ZUNO",
+  "description": "Interactive 5-screen mobile video and creator app prototype themed in navy blue, purple, and neon blue.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

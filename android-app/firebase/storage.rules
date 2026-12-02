@@ -1,0 +1,54 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null &&
+        request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'asifrn0041@gmail.com';
+    }
+
+    // Creator videos uploaded from ZUNO Android (max 50 MB, video/*)
+    match /videos/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if (isOwner(userId) || isAdmin()) &&
+        request.resource != null &&
+        request.resource.size <= 50 * 1024 * 1024 &&
+        request.resource.contentType.matches('video/.*|image/.*');
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Video thumbnails and photo posts (max 5 MB, image/*)
+    match /thumbnails/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if (isOwner(userId) || isAdmin()) &&
+        request.resource != null &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Profile avatars (max 3 MB, image/*)
+    match /avatars/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if (isOwner(userId) || isAdmin()) &&
+        request.resource != null &&
+        request.resource.size <= 3 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
