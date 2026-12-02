@@ -78,28 +78,63 @@ import com.zuno.app.core.theme.TextPrimary
 import com.zuno.app.core.theme.VioletAccent
 
 fun parseColorHexOrNull(hexOrEmpty: String): Color? {
-    if (hexOrEmpty.isBlank()) return null
+    val clean = hexOrEmpty.trim()
+    if (clean.isBlank()) return null
     return runCatching {
-        if (hexOrEmpty.startsWith("#")) {
-            Color(android.graphics.Color.parseColor(hexOrEmpty))
-        } else if (hexOrEmpty.startsWith("0x", ignoreCase = true)) {
-            Color(hexOrEmpty.removePrefix("0x").toLong(16))
-        } else {
-            null
+        when {
+            clean.startsWith("#") -> Color(android.graphics.Color.parseColor(clean))
+            clean.startsWith("0x", ignoreCase = true) -> Color(clean.removePrefix("0x").toLong(16))
+            clean.startsWith("rgba(", ignoreCase = true) || clean.startsWith("rgb(", ignoreCase = true) -> {
+                val inner = clean.substringAfter("(").substringBeforeLast(")")
+                val parts = inner.split(",").map { it.trim().toFloat() }
+                if (parts.size >= 3) {
+                    val r = (parts[0] / 255f).coerceIn(0f, 1f)
+                    val g = (parts[1] / 255f).coerceIn(0f, 1f)
+                    val b = (parts[2] / 255f).coerceIn(0f, 1f)
+                    val a = if (parts.size >= 4) parts[3].coerceIn(0f, 1f) else 1f
+                    Color(red = r, green = g, blue = b, alpha = a)
+                } else {
+                    null
+                }
+            }
+            else -> null
         }
     }.getOrNull()
 }
 
 fun buildFilterColorFilter(filterIdOrStyle: String): ColorFilter? {
-    val preset = ZunoCatalog.filterPresetById(filterIdOrStyle) ?: return null
-    if (preset.id == "normal") return null
-    val sat = preset.saturate
-    val contrast = preset.contrast
-    val bright = (preset.brightness - 1f) * 255f
+    if (filterIdOrStyle.isBlank()) return null
+    val preset = ZunoCatalog.filterPresetById(filterIdOrStyle)
+    if (preset != null) {
+        if (preset.id == "normal") return null
+        val sat = preset.saturate
+        val contrast = preset.contrast
+        val bright = (preset.brightness - 1f) * 255f
+        val matrix = ColorMatrix().apply {
+            setToSaturation(if (preset.grayscale > 0.5f) 0f else sat)
+        }
+        val arr = matrix.values
+        if (contrast != 1f || bright != 0f) {
+            val translate = (1f - contrast) * 127.5f + bright
+            arr[0] *= contrast; arr[4] += translate
+            arr[6] *= contrast; arr[9] += translate
+            arr[12] *= contrast; arr[14] += translate
+        }
+        return ColorFilter.colorMatrix(ColorMatrix(arr))
+    }
+
+    // Fallback for Web CSS filter strings (e.g. "contrast(1.32) saturate(1.48) brightness(1.06)")
+    val contrast = Regex("""contrast\(([0-9.]+)\)""").find(filterIdOrStyle)?.groupValues?.get(1)?.toFloatOrNull() ?: 1f
+    val sat = Regex("""saturate\(([0-9.]+)\)""").find(filterIdOrStyle)?.groupValues?.get(1)?.toFloatOrNull() ?: 1f
+    val brightFactor = Regex("""brightness\(([0-9.]+)\)""").find(filterIdOrStyle)?.groupValues?.get(1)?.toFloatOrNull() ?: 1f
+    val grayscale = Regex("""grayscale\(([0-9.]+)\)""").find(filterIdOrStyle)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
+    if (contrast == 1f && sat == 1f && brightFactor == 1f && grayscale == 0f) return null
+
     val matrix = ColorMatrix().apply {
-        setToSaturation(if (preset.grayscale > 0.5f) 0f else sat)
+        setToSaturation(if (grayscale > 0.5f) 0f else sat)
     }
     val arr = matrix.values
+    val bright = (brightFactor - 1f) * 255f
     if (contrast != 1f || bright != 0f) {
         val translate = (1f - contrast) * 127.5f + bright
         arr[0] *= contrast; arr[4] += translate

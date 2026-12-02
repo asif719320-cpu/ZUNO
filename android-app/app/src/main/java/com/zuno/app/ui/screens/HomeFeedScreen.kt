@@ -142,15 +142,19 @@ fun HomeFeedScreen(
                 playbackManager.bindActiveVideo(active)
                 if (active != null) {
                     viewModel.recordVideoView(active)
-                    if (active.mediaType == "photo" && active.audioTrackId.isNotBlank()) {
-                        viewModel.audioEngine.startTrack(active.audioTrackId, 0.35f)
-                    } else {
-                        viewModel.audioEngine.stop()
-                    }
-                } else {
-                    viewModel.audioEngine.stop()
                 }
             }
+    }
+
+    val currentActiveVideo = visibleVideos.getOrNull(pagerState.currentPage)
+    LaunchedEffect(currentActiveVideo?.id, currentActiveVideo?.audioTrackId, playbackState.isPausedByUser) {
+        val active = currentActiveVideo
+        if (active != null && active.audioTrackId.isNotBlank() && !playbackState.isPausedByUser) {
+            val gain = if (active.mediaType == "photo") 0.35f else 0.25f
+            viewModel.audioEngine.startTrack(active.audioTrackId, gain)
+        } else {
+            viewModel.audioEngine.stop()
+        }
     }
 
     DisposableEffect(Unit) {
