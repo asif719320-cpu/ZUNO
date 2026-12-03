@@ -66,7 +66,27 @@ jobs:
           fi
 
       - name: Run Unit Tests & Build Debug APK
-        run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest assembleDebug --no-daemon --console=plain 2>&1 | tee /tmp/gradle-build.log
+
+      - name: Print Build Error Summary
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### ZUNO Android Build Error Summary"
+            echo '```text'
+            if [ -f /tmp/gradle-build.log ]; then
+              grep -nE "^e: |FAILURE:|What went wrong:|Execution failed for task|> Task .* FAILED|Caused by:" /tmp/gradle-build.log | head -n 60 || true
+              echo "--- Last 40 lines ---"
+              tail -n 40 /tmp/gradle-build.log
+            else
+              echo "No /tmp/gradle-build.log generated."
+            fi
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Print APK Signing SHA-1 / SHA-256 for Firebase Console
         shell: bash
