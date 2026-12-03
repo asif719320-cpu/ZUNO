@@ -109,6 +109,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
@@ -134,6 +136,7 @@ import kotlinx.coroutines.delay
 import java.io.File
 import java.util.Locale
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateUploadScreen(
@@ -837,7 +840,7 @@ fun CreateUploadScreen(
                     val previewPlayer = remember(uri) {
                         ExoPlayer.Builder(context).build().apply {
                             setMediaItem(MediaItem.fromUri(uri))
-                            repeatMode = ExoPlayer.REPEAT_MODE_ONE
+                            repeatMode = Player.REPEAT_MODE_ONE
                             prepare()
                             playWhenReady = true
                         }
