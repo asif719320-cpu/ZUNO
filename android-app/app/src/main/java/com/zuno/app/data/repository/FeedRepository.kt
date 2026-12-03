@@ -6,7 +6,10 @@ import com.zuno.app.core.firebase.ZunoFirebaseProvider
 import com.zuno.app.core.model.PublicProfile
 import com.zuno.app.core.model.VideoComment
 import com.zuno.app.core.model.VideoPost
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
@@ -77,9 +80,9 @@ class FeedRepository(
     suspend fun fetchLikedVideoIds(uid: String, videoIds: List<String>): Set<String> {
         if (!provider.isConfigured || uid.isBlank() || videoIds.isEmpty()) return emptySet()
         val db = provider.firestore
-        return kotlinx.coroutines.coroutineScope {
+        return coroutineScope {
             videoIds.distinct().take(100).map { vid ->
-                kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+                async(Dispatchers.IO) {
                     val exists = runCatching {
                         db.collection("videos")
                             .document(vid)
@@ -129,14 +132,10 @@ class FeedRepository(
         awaitClose { reg.remove() }
     }
 
-    suspend fun toggleLike(
-        video: VideoPost,
-        myProfile: PublicProfile,
-    ): Boolean {
+    suspend fun toggleLike(video: VideoPost, myProfile: PublicProfile): Boolean {
         val db = provider.firestore
         val videoRef = db.collection("videos").document(video.id)
         val likeRef = videoRef.collection("likes").document(myProfile.uid)
-
         val nowLiked = db.runTransaction { tx ->
             val videoSnap = tx.get(videoRef)
             val likeSnap = tx.get(likeRef)
@@ -146,19 +145,15 @@ class FeedRepository(
                 tx.update(videoRef, "likesCount", (currentLikes - 1L).coerceAtLeast(0L))
                 false
             } else {
-                tx.set(
-                    likeRef,
-                    mapOf(
-                        "uid" to myProfile.uid,
-                        "videoId" to video.id,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                    )
-                )
+                tx.set(likeRef, mapOf(
+                    "uid" to myProfile.uid,
+                    "videoId" to video.id,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                ))
                 tx.update(videoRef, "likesCount", currentLikes + 1L)
                 true
             }
         }.await()
-
         if (nowLiked && video.creatorUid != myProfile.uid) {
             notificationRepository.sendNotification(
                 recipientUid = video.creatorUid,
@@ -178,21 +173,17 @@ class FeedRepository(
         val db = provider.firestore
         val videoRef = db.collection("videos").document(video.id)
         val viewRef = videoRef.collection("views").document(viewerUid)
-
         runCatching {
             db.runTransaction { tx ->
                 val viewSnap = tx.get(viewRef)
                 if (viewSnap.exists()) return@runTransaction null
                 val videoSnap = tx.get(videoRef)
                 val currentViews = (videoSnap.data?.get("viewsCount") as? Number)?.toLong() ?: 0L
-                tx.set(
-                    viewRef,
-                    mapOf(
-                        "uid" to viewerUid,
-                        "videoId" to video.id,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                    )
-                )
+                tx.set(viewRef, mapOf(
+                    "uid" to viewerUid,
+                    "videoId" to video.id,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                ))
                 tx.update(videoRef, "viewsCount", currentViews + 1L)
                 null
             }.await()
@@ -225,42 +216,29 @@ class FeedRepository(
         awaitClose { reg.remove() }
     }
 
-    suspend fun addComment(
-        video: VideoPost,
-        author: PublicProfile,
-        text: String,
-    ) {
+    suspend fun addComment(video: VideoPost, author: PublicProfile, text: String) {
         val cleanText = text.trim().take(400)
         if (cleanText.isEmpty()) return
-
         val db = provider.firestore
         val commentId = "cmt_${UUID.randomUUID().toString().replace("-", "").take(16)}"
         val videoRef = db.collection("videos").document(video.id)
         val commentRef = videoRef.collection("comments").document(commentId)
-
         db.runTransaction { tx ->
             val videoSnap = tx.get(videoRef)
             val currentCount = (videoSnap.data?.get("commentsCount") as? Number)?.toLong() ?: 0L
-            tx.set(
-                commentRef,
-                mapOf(
-                    "id" to commentId,
-                    "videoId" to video.id,
-                    "authorUid" to author.uid,
-                    "authorName" to author.displayName.take(80).ifEmpty { "ZUNO User" },
-                    "text" to cleanText,
-                    "createdAt" to FieldValue.serverTimestamp(),
-                )
-            )
-            tx.update(
-                videoRef,
-                mapOf(
-                    "commentsCount" to currentCount + 1L,
-                    "lastCommentId" to commentId,
-                )
-            )
+            tx.set(commentRef, mapOf(
+                "id" to commentId,
+                "videoId" to video.id,
+                "authorUid" to author.uid,
+                "authorName" to author.displayName.take(80).ifEmpty { "ZUNO User" },
+                "text" to cleanText,
+                "createdAt" to FieldValue.serverTimestamp(),
+            ))
+            tx.update(videoRef, mapOf(
+                "commentsCount" to currentCount + 1L,
+                "lastCommentId" to commentId,
+            ))
         }.await()
-
         if (video.creatorUid != author.uid) {
             notificationRepository.sendNotification(
                 recipientUid = video.creatorUid,
@@ -285,23 +263,19 @@ class FeedRepository(
                 .await()
             if (!snap.isEmpty) {
                 val batch = db.batch()
-                snap.documents.forEach { batch.delete(it.ref) }
+                snap.documents.forEach { document -> batch.delete(document.reference) }
                 batch.commit().await()
             }
         }
         db.collection("videos").document(video.id).delete().await()
     }
 
-    suspend fun toggleFollow(
-        targetUid: String,
-        myProfile: PublicProfile,
-    ): Boolean {
+    suspend fun toggleFollow(targetUid: String, myProfile: PublicProfile): Boolean {
         if (targetUid == myProfile.uid || targetUid.isBlank()) return false
         val db = provider.firestore
         val followId = "${myProfile.uid}_${targetUid}"
         val followRef = db.collection("follows").document(followId)
         val targetRef = db.collection("publicProfiles").document(targetUid)
-
         val nowFollowing = db.runTransaction { tx ->
             val followSnap = tx.get(followRef)
             val targetSnap = tx.get(targetRef)
@@ -309,38 +283,28 @@ class FeedRepository(
             if (followSnap.exists()) {
                 tx.delete(followRef)
                 if (targetSnap.exists()) {
-                    tx.update(
-                        targetRef,
-                        mapOf(
-                            "followersCount" to (currentFollowers - 1L).coerceAtLeast(0L),
-                            "updatedAt" to FieldValue.serverTimestamp(),
-                        )
-                    )
+                    tx.update(targetRef, mapOf(
+                        "followersCount" to (currentFollowers - 1L).coerceAtLeast(0L),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ))
                 }
                 false
             } else {
-                tx.set(
-                    followRef,
-                    mapOf(
-                        "id" to followId,
-                        "followerUid" to myProfile.uid,
-                        "targetUid" to targetUid,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                    )
-                )
+                tx.set(followRef, mapOf(
+                    "id" to followId,
+                    "followerUid" to myProfile.uid,
+                    "targetUid" to targetUid,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                ))
                 if (targetSnap.exists()) {
-                    tx.update(
-                        targetRef,
-                        mapOf(
-                            "followersCount" to currentFollowers + 1L,
-                            "updatedAt" to FieldValue.serverTimestamp(),
-                        )
-                    )
+                    tx.update(targetRef, mapOf(
+                        "followersCount" to currentFollowers + 1L,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ))
                 }
                 true
             }
         }.await()
-
         if (nowFollowing) {
             notificationRepository.sendNotification(
                 recipientUid = targetUid,
