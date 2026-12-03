@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "151754180678",
+    "project_id": "sonorous-boulevard-2q7xb",
+    "storage_bucket": "sonorous-boulevard-2q7xb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:151754180678:android:e70cfa5069616e160ce247",
+        "android_client_info": {
+          "package_name": "com.zuno.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "151754180678-ssa21tspli63j25k2oe75pb4qtfqavmv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCxR1ArXB4YDwI-kzwIiVqDRkdQA4s-tpM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "151754180678-ssa21tspli63j25k2oe75pb4qtfqavmv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
