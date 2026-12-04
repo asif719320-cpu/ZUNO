@@ -332,7 +332,16 @@ class ZunoMainViewModel(
             followingUids = following,
             followerUids = followers,
             threads = threads,
-            notifications = notifs,
+            notifications = notifs.filter { notification ->
+                val prefs = local.privacySettings
+                when (notification.type.lowercase(Locale.ROOT)) {
+                    "like" -> prefs.notificationsEnabled && prefs.likeNotifications
+                    "comment" -> prefs.notificationsEnabled && prefs.commentNotifications
+                    "follow" -> prefs.notificationsEnabled && prefs.followNotifications
+                    "message", "dm" -> prefs.notificationsEnabled && prefs.messageNotifications
+                    else -> prefs.notificationsEnabled
+                }
+            },
             uploadState = upload,
             pendingPhoneVerificationId = phoneVerifId,
             statusMessage = message,
