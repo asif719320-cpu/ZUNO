@@ -240,6 +240,15 @@ data class PrivacySettings(
     val autoplayVideos: Boolean = true,
     val dataSaver: Boolean = false,
     val downloadsWifiOnly: Boolean = true,
+    val reduceMotion: Boolean = false,
+    val largerText: Boolean = false,
+    val highContrast: Boolean = false,
+    val sensitiveContent: Boolean = false,
+    val personalizedRecommendations: Boolean = true,
+    val likeNotifications: Boolean = true,
+    val commentNotifications: Boolean = true,
+    val followNotifications: Boolean = true,
+    val messageNotifications: Boolean = true,
 )
 
 data class GiftSupporterRecord(
