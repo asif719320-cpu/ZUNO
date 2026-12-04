@@ -110,7 +110,7 @@ fun LiveScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val me = uiState.currentUser ?: return
 
-    var mode by remember { mutableStateOf("watch") } // "watch" | "host"
+    var mode by remember { mutableStateOf("watch") } // initialized after LIVE approval is known
     var isLiveBroadcasting by remember { mutableStateOf(false) }
     var useFrontCamera by remember { mutableStateOf(true) }
     var micEnabled by remember { mutableStateOf(true) }
@@ -165,7 +165,7 @@ fun LiveScreen(
         )
     }
     val canHostLive = uiState.isLiveApproved
-    val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
+    LaunchedEffect(canHostLive) { if (canHostLive && mode == "watch") mode = "host" }\n    val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
 
     val topSupporters = remember(uiState.local.giftSupporters, me.uid) {
         uiState.local.giftSupporters
