@@ -347,8 +347,7 @@ fun HomeFeedScreen(
                                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                                         layoutParams = FrameLayout.LayoutParams(
                                             ViewGroup.LayoutParams.MATCH_PARENT,
-                                            ViewGroup.LayoutParams.MATCH_PARENT,
-                                        )
+                                            ViewGroup.LayoutParams.MATCH_PARENT,                                        )
                                         player = playbackManager.getOrCreatePlayer()
                                     }
                                 },
@@ -659,7 +658,7 @@ fun HomeFeedScreen(
             }
         }
 
-        // Top Bar: ZUNO | For You | Following | Explore + Live & Search
+        // Top Bar: LIVE | For You | Following | Explore + Search
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -668,28 +667,19 @@ fun HomeFeedScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "ZUNO",
-                    color = NeonCyan,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    color = NeonPink.copy(alpha = 0.22f),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, NeonPink.copy(alpha = 0.65f)),
-                    modifier = Modifier.clickable(onClick = onOpenLive),
+            Surface(
+                color = NeonPink.copy(alpha = 0.22f),
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, NeonPink.copy(alpha = 0.65f)),
+                modifier = Modifier.clickable(onClick = onOpenLive),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.LiveTv, contentDescription = "Live", tint = NeonPink, modifier = Modifier.size(13.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("LIVE", color = NeonPink, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    }
+                    Icon(Icons.Filled.LiveTv, contentDescription = "Live", tint = NeonPink, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("LIVE", color = NeonPink, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -697,8 +687,7 @@ fun HomeFeedScreen(
                 listOf(FeedFilterTab.FOR_YOU, FeedFilterTab.FOLLOWING).forEach { tab ->
                     val selected = uiState.selectedFeedTab == tab
                     Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable { viewModel.selectFeedTab(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally,                        modifier = Modifier.clickable { viewModel.selectFeedTab(tab) },
                     ) {
                         Text(
                             text = tab.title,
