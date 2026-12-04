@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.zuno.app.MainActivity
@@ -32,6 +33,18 @@ class ZunoMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
+        val app = applicationContext as? ZunoApplication
+        val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        val prefs = app?.container?.localStore?.getPrivacySettings(uid)
+        val type = message.data["type"]?.lowercase().orEmpty()
+        val allowed = when (type) {
+            "like" -> prefs?.notificationsEnabled != false && prefs?.likeNotifications != false
+            "comment" -> prefs?.notificationsEnabled != false && prefs?.commentNotifications != false
+            "follow" -> prefs?.notificationsEnabled != false && prefs?.followNotifications != false
+            "message", "dm" -> prefs?.notificationsEnabled != false && prefs?.messageNotifications != false
+            else -> prefs?.notificationsEnabled != false
+        }
+        if (!allowed) return
         val title = message.notification?.title ?: message.data["title"] ?: getString(R.string.app_name)
         val body = message.notification?.body ?: message.data["body"] ?: "New activity on ZUNO"
         showLocalNotification(this, title, body)
