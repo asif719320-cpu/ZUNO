@@ -219,17 +219,21 @@ fun ProfileScreen(
             ) {
                 Text("ZUNO Menu", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("ASSETS & MONETIZATION", color = NeonCyan, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                if (!uiState.isOwner) {
                 DrawerMenuRow(Icons.Filled.MonetizationOn, "ZUNO Coins (${uiState.effectiveCoins}c)", "Rs. 1,000 = 800 Coins") {
                     showMenuDrawer = false
                     showBuyCoinsDialog = true
+                }
                 }
                 DrawerMenuRow(Icons.Filled.AccountBalanceWallet, "My Wallet (${ZunoDomainRules.formatPkr(uiState.local.walletPkr)})", "Easypaisa / JazzCash Withdrawals") {
                     showMenuDrawer = false
                     showWalletDialog = true
                 }
+                if (!uiState.isOwner) {
                 DrawerMenuRow(Icons.Filled.Verified, "Blue Tick Verification", if (uiState.effectiveBlueTick) "Active" else "Rs. 1,000/mo") {
                     showMenuDrawer = false
                     showBlueTickDialog = true
+                }
                 }
                 DrawerMenuRow(Icons.Filled.Share, "Share Profile", "Share your ZUNO profile link") {
                     showMenuDrawer = false
