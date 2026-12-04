@@ -232,6 +232,21 @@ fun CreateUploadScreen(
         }
     }
 
+    // Open the camera immediately when the Create tab is entered.
+    LaunchedEffect(Unit) {
+        val cameraGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (cameraGranted) {
+            isCameraOpen = true
+        } else {
+            cameraPermissionLauncher.launch(
+                arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+            )
+        }
+    }
+
     val mediaPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -381,13 +396,13 @@ fun CreateUploadScreen(
         ) {
             Column {
                 Text(
-                    text = "ZUNO Creator Studio",
+                    text = "Create",
                     style = MaterialTheme.typography.headlineSmall,
                     color = TextPrimary,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Camera • Filters • Music • Effects • Publish",
+                    text = "Record • Edit • Share",
                     style = MaterialTheme.typography.bodySmall,
                     color = NeonCyan,
                 )
