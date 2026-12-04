@@ -130,7 +130,6 @@ fun HomeFeedScreen(
     val playbackState by playbackManager.state.collectAsStateWithLifecycle()
     var commentSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
     var shareSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
-    var shareSearch by remember { mutableStateOf("") }
     var giftSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
     var showBuyCoinsDialog by remember { mutableStateOf(false) }
     var captionsEnabled by remember(uiState.local.privacySettings.autoCaptionsDefault) {
@@ -725,39 +724,8 @@ fun HomeFeedScreen(
             ) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Send to", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Share video", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         TextButton(onClick = { shareSheetVideo = null }) { Text("Close", color = NeonCyan) }
-                    }
-                    OutlinedTextField(
-                        value = shareSearch,
-                        onValueChange = { shareSearch = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("Search friends") },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                    )
-                    val friends = uiState.profiles.filter { it.uid != uiState.currentUser?.uid &&
-                        (shareSearch.isBlank() || it.displayName.contains(shareSearch, true) || it.zunoId.contains(shareSearch, true)) }
-                        .take(12)
-                    if (friends.isNotEmpty()) {
-                        Text("Friends on ZUNO", color = NeonCyan, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-                        friends.forEach { friend ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        viewModel.sendMessage(friend.uid, "ZUNO video: $shareUrl")
-                                        shareSheetVideo = null
-                                    }.padding(vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                ZunoAvatar(photoUrl = friend.photoUrl, displayName = friend.displayName, size = 42.dp)
-                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                    Text(friend.displayName, fontWeight = FontWeight.SemiBold)
-                                    Text("ZUNO ID: ${friend.zunoId}", color = TextMuted, style = MaterialTheme.typography.labelSmall)
-                                }
-                                Text("Send", color = NeonCyan, fontWeight = FontWeight.Bold)
-                            }
-                        }
                     }
                     Text("Share options", color = NeonCyan, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
                     val options = listOf(
@@ -777,7 +745,7 @@ fun HomeFeedScreen(
                                                 android.widget.Toast.makeText(context, "Link copied", android.widget.Toast.LENGTH_SHORT).show()
                                                 shareSheetVideo = null
                                             }
-                                            "WhatsApp", "WhatsApp Status", "Facebook", "Repost" -> {
+                                            "WhatsApp", "WhatsApp Status", "Facebook" -> {
                                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                                     type = "text/plain"
                                                     putExtra(Intent.EXTRA_TEXT, shareText)
@@ -790,6 +758,11 @@ fun HomeFeedScreen(
                                             "Download" -> {
                                                 val downloadIntent = Intent(Intent.ACTION_VIEW).apply { data = android.net.Uri.parse(shareUrl) }
                                                 context.startActivity(downloadIntent)
+                                                shareSheetVideo = null
+                                            }
+                                            "Repost" -> {
+                                                viewModel.repostVideo(activeShareVideo)
+                                                android.widget.Toast.makeText(context, "Repost request submitted", android.widget.Toast.LENGTH_SHORT).show()
                                                 shareSheetVideo = null
                                             }
                                             "Duet" -> {
