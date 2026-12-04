@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -261,7 +263,7 @@ fun HomeFeedScreen(
                         } else {
                             "No videos published yet. Tap + below to share the first video!"
                         },
-                        color = TextMuted,
+                        color = feedMutedColor,
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                     )
@@ -280,6 +282,11 @@ fun HomeFeedScreen(
             else -> {
                 VerticalPager(
                     state = pagerState,
+                    flingBehavior = if (uiState.local.privacySettings.reduceMotion) {
+                        PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = snap())
+                    } else {
+                        PagerDefaults.flingBehavior(state = pagerState)
+                    },
                     modifier = Modifier.fillMaxSize(),
                     beyondViewportPageCount = 0,
                     key = { idx -> visibleVideos.getOrNull(idx)?.id ?: "empty_$idx" },
@@ -589,7 +596,7 @@ fun HomeFeedScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = video.audioLabel.ifBlank { "Original Audio" },
-                                        color = TextMuted,
+                                        color = feedMutedColor,
                                         style = MaterialTheme.typography.labelMedium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -598,16 +605,16 @@ fun HomeFeedScreen(
                                 Surface(
                                     color = if (captionsEnabled) NeonCyan.copy(alpha = 0.22f) else MidnightAbyss.copy(alpha = 0.55f),
                                     shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, if (captionsEnabled) NeonCyan else TextMuted.copy(alpha = 0.4f)),
+                                    border = BorderStroke(1.dp, if (captionsEnabled) NeonCyan else feedMutedColor.copy(alpha = 0.4f)),
                                     modifier = Modifier.clickable { captionsEnabled = !captionsEnabled },
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Icon(Icons.Filled.ClosedCaption, contentDescription = "CC", tint = if (captionsEnabled) NeonCyan else TextMuted, modifier = Modifier.size(13.dp))
+                                        Icon(Icons.Filled.ClosedCaption, contentDescription = "CC", tint = if (captionsEnabled) NeonCyan else feedMutedColor, modifier = Modifier.size(13.dp))
                                         Spacer(modifier = Modifier.width(3.dp))
-                                        Text("CC", color = if (captionsEnabled) NeonCyan else TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                        Text("CC", color = if (captionsEnabled) NeonCyan else feedMutedColor, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -696,7 +703,7 @@ fun HomeFeedScreen(
                     ) {
                         Text(
                             text = tab.title,
-                            color = if (selected) TextPrimary else TextMuted,
+                            color = if (selected) TextPrimary else feedMutedColor,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                             style = MaterialTheme.typography.titleSmall,
                         )
@@ -713,7 +720,7 @@ fun HomeFeedScreen(
                 }
                 Text(
                     text = "Explore",
-                    color = TextMuted,
+                    color = feedMutedColor,
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.clickable(onClick = onOpenSearch),
                 )
