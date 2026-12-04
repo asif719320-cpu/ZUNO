@@ -55,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -109,13 +110,13 @@ fun SettingsPrivacyScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MidnightAbyss)
+            .background(Color(0xFFF7F8FA))
             .statusBarsPadding(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(ElevatedNavy)
+                .background(Color.White)
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -125,7 +126,7 @@ fun SettingsPrivacyScreen(
             Text(
                 text = if (uiState.local.privacySettings.appLanguage == "ur") "سیٹنگز اور پرائیویسی" else "Settings and privacy",
                 style = MaterialTheme.typography.titleLarge,
-                color = TextPrimary,
+                color = Color(0xFF111827),
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -139,9 +140,9 @@ fun SettingsPrivacyScreen(
         ) {
             // Total Registered ZUNO IDs Card + Expandable Member Directory
             Surface(
-                color = CardSurface,
+                color = Color.White,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f)),
+                border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { showDirectory = !showDirectory },
@@ -153,10 +154,10 @@ fun SettingsPrivacyScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column {
-                            Text("Total Registered ZUNO IDs", color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                            Text("Total Registered ZUNO IDs", color = Color(0xFF6B7280), style = MaterialTheme.typography.labelSmall)
                             Text(
                                 text = "${uiState.profiles.size} Members Worldwide",
-                                color = NeonCyan,
+                                color = Color(0xFF2563EB),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -164,7 +165,7 @@ fun SettingsPrivacyScreen(
                         Icon(
                             imageVector = if (showDirectory) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                             contentDescription = "Expand",
-                            tint = NeonCyan,
+                            tint = Color(0xFF2563EB),
                         )
                     }
                     if (showDirectory) {
@@ -180,7 +181,7 @@ fun SettingsPrivacyScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     ZunoAvatar(photoUrl = member.photoUrl, displayName = member.displayName, size = 30.dp)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(member.displayName, color = TextPrimary, style = MaterialTheme.typography.bodySmall)
+                                    Text(member.displayName, color = Color(0xFF111827), style = MaterialTheme.typography.bodySmall)
                                     if (member.blueTickActive) {
                                         Spacer(modifier = Modifier.width(4.dp))
                                         ZunoBlueTickBadge(size = 13.dp)
@@ -193,7 +194,7 @@ fun SettingsPrivacyScreen(
                                         viewModel.postMessage("Copied ZUNO ID ${member.zunoId}")
                                     },
                                 ) {
-                                    Text("ID ${member.zunoId}", color = NeonCyan, style = MaterialTheme.typography.labelSmall)
+                                    Text("ID ${member.zunoId}", color = Color(0xFF2563EB), style = MaterialTheme.typography.labelSmall)
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = TextMuted, modifier = Modifier.size(12.dp))
                                 }
@@ -351,7 +352,7 @@ fun SettingsPrivacyScreen(
             ) {
                 Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = RoseAlert)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Log out", color = RoseAlert, fontWeight = FontWeight.Bold)
+                Text("Log out", color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
             }
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -377,7 +378,7 @@ fun SettingsPrivacyScreen(
                 if (blockedList.isEmpty()) {
                     Text(
                         text = "You haven't blocked any creators yet.",
-                        color = TextMuted,
+                        color = Color(0xFF6B7280),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
@@ -396,13 +397,13 @@ fun SettingsPrivacyScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(label, color = TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                                    Text(label, color = Color(0xFF111827), style = MaterialTheme.typography.bodyMedium)
                                     if (!profile?.zunoId.isNullOrBlank()) {
-                                        Text("ZUNO ID ${profile?.zunoId}", color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                                        Text("ZUNO ID ${profile?.zunoId}", color = Color(0xFF6B7280), style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                                 TextButton(onClick = { viewModel.toggleBlockUser(blockedUid, label) }) {
-                                    Text("Unblock", color = NeonCyan, fontWeight = FontWeight.Bold)
+                                    Text("Unblock", color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -411,7 +412,7 @@ fun SettingsPrivacyScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showBlockedModal = false }) {
-                    Text("Close", color = NeonCyan, fontWeight = FontWeight.Bold)
+                    Text("Close", color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
                 }
             },
         )
@@ -464,7 +465,7 @@ fun SettingsPrivacyScreen(
                     label = { Text("Describe the issue") },
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderSlate, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF2563EB), unfocusedBorderColor = Color(0xFFE5E7EB), focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
                 )
             },
             confirmButton = {
@@ -480,7 +481,7 @@ fun SettingsPrivacyScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showReportDialog = false }) { Text("Cancel", color = TextMuted) }
+                TextButton(onClick = { showReportDialog = false }) { Text("Cancel", color = Color(0xFF6B7280)) }
             },
         )
     }
@@ -500,11 +501,11 @@ fun SettingsPrivacyScreen(
                         "• Blue Tick: Rs. 1,000 for 30 days, unlocks Private Messaging.\n" +
                         "• Live Hosting: Requires 1,000+ followers, 30+ days account age & Owner approval.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextPrimary,
+                    color = Color(0xFF111827),
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showTermsDialog = false }) { Text("Close", color = NeonCyan, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { showTermsDialog = false }) { Text("Close", color = Color(0xFF2563EB), fontWeight = FontWeight.Bold) }
             },
         )
     }
@@ -514,7 +515,7 @@ fun SettingsPrivacyScreen(
 private fun SettingsSectionLabel(text: String) {
     Text(
         text = text.uppercase(),
-        color = NeonCyan,
+        color = Color(0xFF2563EB),
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(top = 6.dp),
@@ -529,9 +530,9 @@ private fun SettingsRow(
     onClick: () -> Unit,
 ) {
     Surface(
-        color = CardSurface,
+        color = Color.White,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, BorderSlate),
+        border = BorderStroke(1.dp, Color(0xFFE5E7EB)),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
@@ -540,11 +541,11 @@ private fun SettingsRow(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = Color(0xFF2563EB), modifier = Modifier.size(22.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = TextPrimary, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                Text(subtitle, color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                Text(title, color = Color(0xFF111827), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                Text(subtitle, color = Color(0xFF6B7280), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
