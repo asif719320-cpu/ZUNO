@@ -231,6 +231,10 @@ fun ProfileScreen(
                     showMenuDrawer = false
                     showBlueTickDialog = true
                 }
+                DrawerMenuRow(Icons.Filled.Share, "Share Profile", "Share your ZUNO profile link") {
+                    showMenuDrawer = false
+                    onShareProfile()
+                }
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Text("PERSONAL & STUDIO TOOLS", color = NeonCyan, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
@@ -746,15 +750,17 @@ private fun ProfileContentGrid(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Edit Profile", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                         }
-                        OutlinedButton(
-                            onClick = onShareProfile,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, BorderSlate),
-                        ) {
-                            Icon(Icons.Filled.Share, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Share Profile", color = NeonCyan, fontWeight = FontWeight.SemiBold)
+                        if (uiState.isOwner) {
+                            OutlinedButton(
+                                onClick = onOpenOwnerControl,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, BorderSlate),
+                            ) {
+                                Icon(Icons.Filled.Shield, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Owner Control", color = NeonCyan, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
 
