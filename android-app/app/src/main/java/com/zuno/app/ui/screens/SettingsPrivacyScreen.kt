@@ -369,9 +369,9 @@ fun SettingsPrivacyScreen(
     if (showBlockedModal) {
         AlertDialog(
             onDismissRequest = { showBlockedModal = false },
-            containerColor = ElevatedNavy,
-            titleContentColor = TextPrimary,
-            textContentColor = TextPrimary,
+            containerColor = Color.White,
+            titleContentColor = Color(0xFF111827),
+            textContentColor = Color(0xFF111827),
             title = { Text("Blocked Accounts", fontWeight = FontWeight.Bold) },
             text = {
                 val blockedList = uiState.local.blockedUids.toList()
@@ -454,9 +454,9 @@ fun SettingsPrivacyScreen(
     if (showReportDialog) {
         AlertDialog(
             onDismissRequest = { showReportDialog = false },
-            containerColor = ElevatedNavy,
-            titleContentColor = TextPrimary,
-            textContentColor = TextPrimary,
+            containerColor = Color.White,
+            titleContentColor = Color(0xFF111827),
+            textContentColor = Color(0xFF111827),
             title = { Text("Report a Problem", fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
@@ -489,9 +489,9 @@ fun SettingsPrivacyScreen(
     if (showTermsDialog) {
         AlertDialog(
             onDismissRequest = { showTermsDialog = false },
-            containerColor = ElevatedNavy,
-            titleContentColor = TextPrimary,
-            textContentColor = TextPrimary,
+            containerColor = Color.White,
+            titleContentColor = Color(0xFF111827),
+            textContentColor = Color(0xFF111827),
             title = { Text("ZUNO Terms & Payout Policies", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
