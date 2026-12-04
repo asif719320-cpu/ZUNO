@@ -115,6 +115,7 @@ fun HomeFeedScreen(
     onOpenCreatorProfile: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val feedMutedColor = if (uiState.local.privacySettings.highContrast) Color.White else TextMuted
     val currentDensity = LocalDensity.current
     val feedDensity = remember(currentDensity, uiState.local.privacySettings.largerText) {
         currentDensity.copy(fontScale = if (uiState.local.privacySettings.largerText) (currentDensity.fontScale * 1.15f).coerceAtMost(1.6f) else currentDensity.fontScale)
@@ -198,7 +199,7 @@ fun HomeFeedScreen(
                 ) {
                     CircularProgressIndicator(color = NeonCyan)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Loading ZUNO feed...", color = TextMuted)
+                    Text("Loading ZUNO feed...", color = feedMutedColor)
                 }
             }
 
