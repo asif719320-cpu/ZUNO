@@ -49,6 +49,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
@@ -108,6 +109,7 @@ import com.zuno.app.ui.state.ZunoUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 @androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeFeedScreen(
     uiState: ZunoUiState,
@@ -820,11 +822,15 @@ fun HomeFeedScreen(
                                                 shareSheetVideo = null
                                             }
                                             "Not Interested" -> {
-                                                viewModel.toggleSaveVideo(activeShareVideo.id)
+                                                android.widget.Toast.makeText(context, "This preference is not available yet.", android.widget.Toast.LENGTH_SHORT).show()
                                                 shareSheetVideo = null
                                             }
                                             "Add to Story" -> {
-                                                viewModel.sendMessage(uiState.currentUser?.uid.orEmpty(), "Add to Story: $shareUrl")
+                                                val storyIntent = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                                }
+                                                context.startActivity(Intent.createChooser(storyIntent, "Share to Story"))
                                                 shareSheetVideo = null
                                             }
                                         }
