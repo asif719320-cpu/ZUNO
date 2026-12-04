@@ -1355,6 +1355,7 @@ fun CreateUploadScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        if (step == "studio") {
         // Caption, Hashtags & Auto-Captions CC
         OutlinedTextField(
             value = caption,
@@ -1515,6 +1516,7 @@ fun CreateUploadScreen(
             shape = RoundedCornerShape(16.dp),
         ) {
             Text("Publish to ZUNO", fontWeight = FontWeight.Bold)
+        }
         }
         }
     }
