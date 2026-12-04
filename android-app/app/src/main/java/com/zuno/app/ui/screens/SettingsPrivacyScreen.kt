@@ -517,6 +517,7 @@ fun SettingsPrivacyScreen(
         CreatorWalletDialog(
             uiState = uiState,
             onDismiss = { showWalletModal = false },
+            isOwner = uiState.isOwner,
             onOpenBuyCoins = {
                 showWalletModal = false
                 showBuyCoinsModal = true
