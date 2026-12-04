@@ -151,6 +151,11 @@ fun HomeFeedScreen(
     }
 
     val currentActiveVideo = visibleVideos.getOrNull(pagerState.currentPage)
+    LaunchedEffect(currentActiveVideo?.id, uiState.local.privacySettings.autoplayVideos) {
+        if (currentActiveVideo != null && !uiState.local.privacySettings.autoplayVideos) {
+            playbackManager.pause()
+        }
+    }
     LaunchedEffect(currentActiveVideo?.id, currentActiveVideo?.audioTrackId, playbackState.isPausedByUser) {
         val active = currentActiveVideo
         if (active != null && active.audioTrackId.isNotBlank() && !playbackState.isPausedByUser) {
