@@ -131,13 +131,35 @@ fun HomeFeedScreen(
         mutableStateOf(uiState.local.privacySettings.autoCaptionsDefault)
     }
 
-    val visibleVideos = remember(uiState.videos, uiState.selectedFeedTab, uiState.followingUids, uiState.currentUser?.uid) {
+    val visibleVideos = remember(
+        uiState.videos,
+        uiState.selectedFeedTab,
+        uiState.followingUids,
+        uiState.currentUser?.uid,
+        uiState.local.privacySettings.sensitiveContent,
+        uiState.local.privacySettings.personalizedRecommendations,
+    ) {
+        val allowedVideos = if (uiState.local.privacySettings.sensitiveContent) {
+            uiState.videos.filterNot { it.isSensitive }
+        } else {
+            uiState.videos
+        }
         when (uiState.selectedFeedTab) {
             FeedFilterTab.FOLLOWING -> {
                 val myUid = uiState.currentUser?.uid
-                uiState.videos.filter { uiState.followingUids.contains(it.creatorUid) || it.creatorUid == myUid }
+                allowedVideos.filter { uiState.followingUids.contains(it.creatorUid) || it.creatorUid == myUid }
             }
-            FeedFilterTab.FOR_YOU, FeedFilterTab.EXPLORE -> uiState.videos
+            FeedFilterTab.FOR_YOU, FeedFilterTab.EXPLORE -> {
+                if (uiState.local.privacySettings.personalizedRecommendations) {
+                    allowedVideos.sortedWith(
+                        compareByDescending<com.zuno.app.core.model.VideoPost> { uiState.followingUids.contains(it.creatorUid) }
+                            .thenByDescending { it.viewsCount }
+                            .thenByDescending { it.createdAtMs }
+                    )
+                } else {
+                    allowedVideos
+                }
+            }
         }
     }
 
