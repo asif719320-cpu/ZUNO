@@ -432,6 +432,109 @@ fun CreateUploadScreen(
         }
 
         }
+        if (step == "post") {
+            var postTitle by remember { mutableStateOf("") }
+            var postDescription by remember { mutableStateOf(caption) }
+            var postHashtags by remember { mutableStateOf("") }
+            var postLocation by remember { mutableStateOf("") }
+            var postVisibility by remember { mutableStateOf("Everyone") }
+            var showPostOptions by remember { mutableStateOf(false) }
+            var allowComments by remember { mutableStateOf(true) }
+            var allowDuet by remember { mutableStateOf(true) }
+            var allowDownload by remember { mutableStateOf(false) }
+
+            Text("Add description...", color = TextMuted, style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = postTitle, onValueChange = { postTitle = it.take(100) },
+                label = { Text("Title") }, placeholder = { Text("Write a title for your video") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderSlate, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = postDescription, onValueChange = { postDescription = it.take(500) },
+                label = { Text("Description") }, placeholder = { Text("Tell everyone about your video...") },
+                modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 5,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderSlate, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = postHashtags, onValueChange = { postHashtags = it.take(250) },
+                label = { Text("Hashtags") }, placeholder = { Text("#ZUNO #ForYou") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderSlate, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("#ZUNO", "#ForYou", "#Video").forEach { tag ->
+                    Surface(color = CardSurface, shape = RoundedCornerShape(9.dp), modifier = Modifier.clickable {
+                        if (!postHashtags.contains(tag)) postHashtags = (postHashtags + " " + tag).trim()
+                    }) {
+                        Text(tag, color = NeonCyan, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = postLocation, onValueChange = { postLocation = it.take(100) },
+                label = { Text("Location") }, placeholder = { Text("Add location (optional)") },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderSlate, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text("Who can view this post", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Everyone", "Friends", "Only me").forEach { choice ->
+                    Surface(color = if (postVisibility == choice) NeonCyan else CardSurface, shape = RoundedCornerShape(10.dp), modifier = Modifier.clickable { postVisibility = choice }) {
+                        Text(choice, color = if (postVisibility == choice) MidnightAbyss else TextPrimary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(color = CardSurface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().clickable { showPostOptions = !showPostOptions }) {
+                Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("More options", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text(if (showPostOptions) "⌃" else "›", color = NeonCyan)
+                }
+            }
+            if (showPostOptions) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("Allow comments", color = TextPrimary)
+                        Switch(checked = allowComments, onCheckedChange = { allowComments = it })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("Allow Duet", color = TextPrimary)
+                        Switch(checked = allowDuet, onCheckedChange = { allowDuet = it })
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("Allow downloads", color = TextPrimary)
+                        Switch(checked = allowDownload, onCheckedChange = { allowDownload = it })
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = {
+                    context.getSharedPreferences("zuno_post_drafts", android.content.Context.MODE_PRIVATE).edit()
+                        .putString("title", postTitle).putString("description", postDescription)
+                        .putString("hashtags", postHashtags).putString("location", postLocation).apply()
+                    onNotify("Draft saved on this device.")
+                }, modifier = Modifier.weight(1f)) { Text("Drafts") }
+                Button(
+                    onClick = {
+                        caption = listOf(postTitle, postDescription, postHashtags).filter { it.isNotBlank() }.joinToString("\n")
+                        selectedUri?.let { uri ->
+                            val tintHex = if (selectedFilter.tintArgb != 0x00000000L) String.format(Locale.US, "#%08X", selectedFilter.tintArgb) else ""
+                            onUpload(uri, isVideo, caption, effectiveAudioLabel, selectedTrack?.id.orEmpty(), selectedFilter.id, tintHex)
+                        }
+                    },
+                    enabled = selectedUri != null && uploadState !is UploadProgressState.Uploading,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonPink, contentColor = Color.White),
+                ) { Text("Post", fontWeight = FontWeight.Bold) }
+            }
+        } else {
         // Duet Source Banner if active
         if (!isCameraOpen && duetSource != null) {
             Spacer(modifier = Modifier.height(10.dp))
@@ -1412,6 +1515,7 @@ fun CreateUploadScreen(
             shape = RoundedCornerShape(16.dp),
         ) {
             Text("Publish to ZUNO", fontWeight = FontWeight.Bold)
+        }
         }
     }
 
