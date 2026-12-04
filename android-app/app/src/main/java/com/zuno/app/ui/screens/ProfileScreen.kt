@@ -233,7 +233,15 @@ fun ProfileScreen(
                 }
                 DrawerMenuRow(Icons.Filled.Share, "Share Profile", "Share your ZUNO profile link") {
                     showMenuDrawer = false
-                    onShareProfile()
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Check out ${me.displayName} (ZUNO ID: ${me.zunoId}) on ZUNO! https://zuno-lac.vercel.app/")
+                    }
+                    runCatching {
+                        context.startActivity(Intent.createChooser(shareIntent, "Share ZUNO Profile"))
+                    }.onFailure {
+                        viewModel.postMessage("Unable to open sharing app.")
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -750,7 +758,7 @@ private fun ProfileContentGrid(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Edit Profile", color = TextPrimary, fontWeight = FontWeight.SemiBold)
                         }
-                        if (uiState.isOwner) {
+                        if (isOwner) {
                             OutlinedButton(
                                 onClick = onOpenOwnerControl,
                                 modifier = Modifier.weight(1f),
