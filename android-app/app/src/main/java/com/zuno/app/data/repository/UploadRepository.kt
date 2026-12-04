@@ -14,6 +14,7 @@ import com.google.firebase.storage.StorageMetadata
 import com.zuno.app.core.firebase.ZunoFirebaseProvider
 import com.zuno.app.core.model.PublicProfile
 import com.zuno.app.core.model.ZunoDomainRules
+import com.zuno.app.core.model.ZunoCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -181,6 +182,7 @@ class UploadRepository(
                         }
                     }
 
+                    recordSoundUsage(cleanAudioTrackId, creator)
                     createdVideoDocId = null
                     trySend(UploadProgressState.Uploading(1f, "Published to ZUNO!"))
                     trySend(UploadProgressState.Success(videoId))
@@ -244,6 +246,7 @@ class UploadRepository(
                     .set(payload)
                     .await()
 
+                recordSoundUsage(cleanAudioTrackId, creator)
                 trySend(UploadProgressState.Success(videoId))
                 close()
             } catch (e: Exception) {
@@ -261,6 +264,28 @@ class UploadRepository(
             }
         }
         awaitClose { job.cancel() }
+    }
+
+    /** Registers built-in ZUNO royalty-free sound usage in the shared catalog. */
+    private suspend fun recordSoundUsage(trackId: String, creator: PublicProfile) {
+        if (trackId.isBlank()) return
+        val track = ZunoCatalog.ROYALTY_FREE_TRACKS.firstOrNull { it.id == trackId } ?: return
+        provider.firestore.collection("soundLibrary").document(track.id).set(
+            mapOf(
+                "soundId" to track.id,
+                "title" to track.title,
+                "artist" to track.artist,
+                "category" to track.category,
+                "durationLabel" to track.durationLabel,
+                "bpm" to track.bpm,
+                "source" to "zuno_royalty_free",
+                "lastUsedByUid" to creator.uid,
+                "lastUsedByName" to creator.displayName.take(80),
+                "usageCount" to FieldValue.increment(1L),
+                "updatedAt" to FieldValue.serverTimestamp(),
+            ),
+            com.google.firebase.firestore.SetOptions.merge(),
+        ).await()
     }
 
     private fun mapFriendlyUploadError(e: Exception): String {
