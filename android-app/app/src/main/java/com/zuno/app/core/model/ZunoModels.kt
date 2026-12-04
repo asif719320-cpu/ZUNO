@@ -237,6 +237,9 @@ data class PrivacySettings(
     val autoCaptionsDefault: Boolean = true,
     val notificationsEnabled: Boolean = true,
     val appLanguage: String = "en", // "en" | "ur"
+    val autoplayVideos: Boolean = true,
+    val dataSaver: Boolean = false,
+    val downloadsWifiOnly: Boolean = true,
 )
 
 data class GiftSupporterRecord(
