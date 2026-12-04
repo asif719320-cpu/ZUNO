@@ -307,6 +307,72 @@ fun SettingsPrivacyScreen(
                 },
             )
 
+            SettingsSectionLabel("Notifications")
+            SettingsRow(
+                icon = Icons.Filled.Shield,
+                title = "All Notifications",
+                subtitle = if (uiState.local.privacySettings.notificationsEnabled) "Enabled" else "Paused",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(notificationsEnabled = !p.notificationsEnabled)) },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Person,
+                title = "Likes Notifications",
+                subtitle = if (uiState.local.privacySettings.likeNotifications) "On" else "Off",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(likeNotifications = !p.likeNotifications)) },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Person,
+                title = "Comments Notifications",
+                subtitle = if (uiState.local.privacySettings.commentNotifications) "On" else "Off",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(commentNotifications = !p.commentNotifications)) },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Person,
+                title = "New Followers Notifications",
+                subtitle = if (uiState.local.privacySettings.followNotifications) "On" else "Off",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(followNotifications = !p.followNotifications)) },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Person,
+                title = "Direct Message Notifications",
+                subtitle = if (uiState.local.privacySettings.messageNotifications) "On" else "Off",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(messageNotifications = !p.messageNotifications)) },
+            )
+
+            SettingsSectionLabel("Accessibility")
+            SettingsRow(
+                icon = Icons.Filled.Language,
+                title = "Larger Text",
+                subtitle = if (uiState.local.privacySettings.largerText) "Enabled" else "Disabled",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(largerText = !p.largerText)) },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Shield,
+                title = "High Contrast",
+                subtitle = if (uiState.local.privacySettings.highContrast) "Enabled" else "Disabled",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(highContrast = !p.highContrast)) },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Cached,
+                title = "Reduce Motion",
+                subtitle = if (uiState.local.privacySettings.reduceMotion) "Enabled" else "Disabled",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(reduceMotion = !p.reduceMotion)) },
+            )
+
+            SettingsSectionLabel("Content Preferences")
+            SettingsRow(
+                icon = Icons.Filled.Flag,
+                title = "Sensitive Content Filter",
+                subtitle = if (uiState.local.privacySettings.sensitiveContent) "Filter enabled" else "Standard content recommendations",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(sensitiveContent = !p.sensitiveContent)) },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Language,
+                title = "Personalized Recommendations",
+                subtitle = if (uiState.local.privacySettings.personalizedRecommendations) "Enabled" else "Disabled",
+                onClick = { val p = uiState.local.privacySettings; viewModel.updatePrivacySettings(p.copy(personalizedRecommendations = !p.personalizedRecommendations)) },
+            )
+
             SettingsSectionLabel("Content & Storage")
             SettingsRow(
                 icon = Icons.Filled.Language,
