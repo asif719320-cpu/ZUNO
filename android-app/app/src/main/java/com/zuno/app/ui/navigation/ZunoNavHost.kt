@@ -14,7 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Badge
@@ -60,7 +60,7 @@ import com.zuno.app.ui.screens.AuthScreen
 import com.zuno.app.ui.screens.ChatScreen
 import com.zuno.app.ui.screens.CreateUploadScreen
 import com.zuno.app.ui.screens.CreatorProfileScreen
-import com.zuno.app.ui.screens.ExploreScreen
+import com.zuno.app.ui.screens.FriendsScreen
 import com.zuno.app.ui.screens.HomeFeedScreen
 import com.zuno.app.ui.screens.InboxScreen
 import com.zuno.app.ui.screens.LiveScreen
@@ -195,8 +195,8 @@ fun ZunoNavHost(
                     NavigationBarItem(
                         selected = currentRoute == ZunoRoute.Explore.route,
                         onClick = { navigateToStep(ZunoRoute.Explore.route) },
-                        icon = { Icon(Icons.Filled.Explore, contentDescription = "Explore") },
-                        label = { Text("Explore") },
+                        icon = { Icon(Icons.Filled.People, contentDescription = "Friends") },
+                        label = { Text("Friends") },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = NeonCyan,
                             selectedTextColor = NeonCyan,
@@ -295,17 +295,16 @@ fun ZunoNavHost(
             }
 
             composable(ZunoRoute.Explore.route) {
-                ExploreScreen(
+                FriendsScreen(
                     uiState = uiState,
-                    gridState = exploreGridState,
-                    onOpenCreatorProfile = { uid ->
+                    viewModel = viewModel,
+                    onOpenProfile = { uid ->
                         if (uid == uiState.currentUser?.uid) {
                             navigateToStep(ZunoRoute.Profile.route)
                         } else {
                             navigateToStep(ZunoRoute.CreatorProfile.create(uid))
                         }
                     },
-                    onSelectVideoInFeed = openVideoInFeed,
                 )
             }
 
