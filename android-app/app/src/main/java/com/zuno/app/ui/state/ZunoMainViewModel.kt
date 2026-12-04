@@ -546,6 +546,19 @@ class ZunoMainViewModel(
         }
     }
 
+    fun repostVideo(video: VideoPost) {
+        val me = uiState.value.currentUser ?: return
+        viewModelScope.launch {
+            runCatching { feedRepo.repostVideo(video, me) }
+                .onSuccess { created ->
+                    _statusMessage.value = if (created) "Video reposted to your ZUNO profile." else "You have already reposted this video."
+                }
+                .onFailure { err ->
+                    _statusMessage.value = err.localizedMessage ?: "Could not repost this video."
+                }
+        }
+    }
+
     fun toggleSaveVideo(videoId: String) {
         val uid = uiState.value.currentUser?.uid ?: return
         val current = _localState.value.savedVideoIds.toMutableSet()
