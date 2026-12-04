@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.firebase.firestore.FirebaseFirestore
 import com.zuno.app.core.model.PlaybackSource
@@ -42,6 +43,7 @@ class VideoPlaybackManager(
     private var loadJob: Job? = null
     private var currentVideo: VideoPost? = null
     private var player: ExoPlayer? = null
+    private var dataSaverEnabled: Boolean = false
 
     private val _state = MutableStateFlow(ActivePlaybackState())
     val state: StateFlow<ActivePlaybackState> = _state.asStateFlow()
@@ -88,6 +90,9 @@ class VideoPlaybackManager(
         return ExoPlayer.Builder(context).build().apply {
             repeatMode = Player.REPEAT_MODE_ONE
             volume = 1f
+            if (dataSaverEnabled) {
+                trackSelectionParameters = trackSelectionParameters.buildUpon().setMaxVideoSizeSd().build()
+            }
             addListener(playerListener)
             player = this
         }
@@ -160,6 +165,17 @@ class VideoPlaybackManager(
                     )
                 }
             }
+        }
+    }
+
+    fun setDataSaverEnabled(enabled: Boolean) {
+        dataSaverEnabled = enabled
+        val exo = player ?: return
+        val builder = exo.trackSelectionParameters.buildUpon()
+        exo.trackSelectionParameters = if (enabled) {
+            builder.setMaxVideoSizeSd().build()
+        } else {
+            builder.setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE).build()
         }
     }
 
