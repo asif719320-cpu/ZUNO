@@ -120,7 +120,7 @@ fun HomeFeedScreen(
     val feedMutedColor = if (uiState.local.privacySettings.highContrast) Color.White else TextMuted
     val currentDensity = LocalDensity.current
     val feedDensity = remember(currentDensity, uiState.local.privacySettings.largerText) {
-        currentDensity.copy(fontScale = if (uiState.local.privacySettings.largerText) (currentDensity.fontScale * 1.15f).coerceAtMost(1.6f) else currentDensity.fontScale)
+        androidx.compose.ui.unit.Density(currentDensity.density, fontScale = if (uiState.local.privacySettings.largerText) (currentDensity.fontScale * 1.15f).coerceAtMost(1.6f) else currentDensity.fontScale)
     }
     val playbackState by playbackManager.state.collectAsStateWithLifecycle()
     var commentSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
@@ -160,6 +160,7 @@ fun HomeFeedScreen(
     }
 
     val currentActiveVideo = visibleVideos.getOrNull(pagerState.currentPage)
+    LaunchedEffect(uiState.local.privacySettings.dataSaver) { playbackManager.setDataSaverEnabled(uiState.local.privacySettings.dataSaver) }
     LaunchedEffect(currentActiveVideo?.id, uiState.local.privacySettings.autoplayVideos) {
         if (currentActiveVideo != null) {
             if (uiState.local.privacySettings.autoplayVideos) {
@@ -283,7 +284,7 @@ fun HomeFeedScreen(
                 VerticalPager(
                     state = pagerState,
                     flingBehavior = if (uiState.local.privacySettings.reduceMotion) {
-                        PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = snap())
+                        PagerDefaults.flingBehavior(state = pagerState, snapAnimationSpec = snap<Float>())
                     } else {
                         PagerDefaults.flingBehavior(state = pagerState)
                     },
