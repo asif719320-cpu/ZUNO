@@ -378,6 +378,15 @@ class ZunoLocalStore(context: Context) {
                 autoplayVideos = o.optBoolean("autoplayVideos", true),
                 dataSaver = o.optBoolean("dataSaver", false),
                 downloadsWifiOnly = o.optBoolean("downloadsWifiOnly", true),
+                reduceMotion = o.optBoolean("reduceMotion", false),
+                largerText = o.optBoolean("largerText", false),
+                highContrast = o.optBoolean("highContrast", false),
+                sensitiveContent = o.optBoolean("sensitiveContent", false),
+                personalizedRecommendations = o.optBoolean("personalizedRecommendations", true),
+                likeNotifications = o.optBoolean("likeNotifications", true),
+                commentNotifications = o.optBoolean("commentNotifications", true),
+                followNotifications = o.optBoolean("followNotifications", true),
+                messageNotifications = o.optBoolean("messageNotifications", true),
             )
         }.getOrDefault(PrivacySettings())
     }
@@ -392,6 +401,15 @@ class ZunoLocalStore(context: Context) {
             .put("autoplayVideos", settings.autoplayVideos)
             .put("dataSaver", settings.dataSaver)
             .put("downloadsWifiOnly", settings.downloadsWifiOnly)
+            .put("reduceMotion", settings.reduceMotion)
+            .put("largerText", settings.largerText)
+            .put("highContrast", settings.highContrast)
+            .put("sensitiveContent", settings.sensitiveContent)
+            .put("personalizedRecommendations", settings.personalizedRecommendations)
+            .put("likeNotifications", settings.likeNotifications)
+            .put("commentNotifications", settings.commentNotifications)
+            .put("followNotifications", settings.followNotifications)
+            .put("messageNotifications", settings.messageNotifications)
         prefs.edit().putString("privacy_$uid", o.toString()).apply()
     }
 
