@@ -375,6 +375,9 @@ class ZunoLocalStore(context: Context) {
                 autoCaptionsDefault = o.optBoolean("autoCaptionsDefault", true),
                 notificationsEnabled = o.optBoolean("notificationsEnabled", true),
                 appLanguage = o.optString("appLanguage", "en"),
+                autoplayVideos = o.optBoolean("autoplayVideos", true),
+                dataSaver = o.optBoolean("dataSaver", false),
+                downloadsWifiOnly = o.optBoolean("downloadsWifiOnly", true),
             )
         }.getOrDefault(PrivacySettings())
     }
@@ -386,6 +389,9 @@ class ZunoLocalStore(context: Context) {
             .put("autoCaptionsDefault", settings.autoCaptionsDefault)
             .put("notificationsEnabled", settings.notificationsEnabled)
             .put("appLanguage", settings.appLanguage)
+            .put("autoplayVideos", settings.autoplayVideos)
+            .put("dataSaver", settings.dataSaver)
+            .put("downloadsWifiOnly", settings.downloadsWifiOnly)
         prefs.edit().putString("privacy_$uid", o.toString()).apply()
     }
 
