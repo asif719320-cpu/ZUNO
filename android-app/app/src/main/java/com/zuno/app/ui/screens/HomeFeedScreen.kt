@@ -510,7 +510,7 @@ fun HomeFeedScreen(
                                 icon = Icons.Filled.MoreVert,
                                 tint = TextPrimary,
                                 label = "Share",
-                                onClick = { shareSheetVideo = video; shareSearch = "" },
+                                onClick = { shareSheetVideo = video },
                             )
                         }
 
