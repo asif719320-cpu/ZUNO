@@ -69,6 +69,7 @@ class FeedRepository(
                         viewsCount = (data["viewsCount"] as? Number)?.toLong() ?: 0L,
                         commentsCount = (data["commentsCount"] as? Number)?.toLong() ?: 0L,
                         isPublic = doc.getBoolean("isPublic") ?: true,
+                        isSensitive = doc.getBoolean("isSensitive") ?: doc.getBoolean("sensitiveContent") ?: false,
                         createdAtMs = createdAtMs,
                     )
                 }.sortedByDescending { it.createdAtMs }
