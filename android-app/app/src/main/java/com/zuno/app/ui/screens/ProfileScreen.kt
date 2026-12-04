@@ -322,6 +322,7 @@ fun ProfileScreen(
         CreatorWalletDialog(
             uiState = uiState,
             onDismiss = { showWalletDialog = false },
+            isOwner = uiState.isOwner,
             onOpenBuyCoins = {
                 showWalletDialog = false
                 showBuyCoinsDialog = true
@@ -627,27 +628,8 @@ private fun ProfileContentGrid(
 
                     if (isOwnProfile) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                color = CardSurface,
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, AmberWarn.copy(alpha = 0.5f)),
-                                modifier = Modifier.clickable(onClick = onOpenBuyCoins),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(Icons.Filled.MonetizationOn, contentDescription = null, tint = AmberWarn, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("${coinsBalance}c", color = AmberWarn, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            if (isOwner) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                IconButton(onClick = onOpenOwnerControl) {
-                                    Icon(Icons.Filled.Shield, contentDescription = "Owner Control", tint = NeonCyan)
-                                }
-                            }
+                            // Owner coin balance and Owner Control shortcut are intentionally hidden here.
+                            // Owner Control remains available as the single button below Edit Profile.
                             IconButton(onClick = onOpenMenuDrawer) {
                                 Icon(Icons.Filled.Menu, contentDescription = "Menu", tint = TextPrimary)
                             }
@@ -800,6 +782,7 @@ private fun ProfileContentGrid(
                             }
                         }
 
+                        if (!isOwner) {
                         Surface(
                             color = CardSurface,
                             shape = RoundedCornerShape(12.dp),
@@ -826,6 +809,8 @@ private fun ProfileContentGrid(
                             }
                         }
                     }
+
+                        }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
