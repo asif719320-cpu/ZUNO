@@ -68,6 +68,7 @@ class FeedRepository(
                         likesCount = (data["likesCount"] as? Number)?.toLong() ?: 0L,
                         viewsCount = (data["viewsCount"] as? Number)?.toLong() ?: 0L,
                         commentsCount = (data["commentsCount"] as? Number)?.toLong() ?: 0L,
+                        repostCount = (data["repostCount"] as? Number)?.toLong() ?: 0L,
                         isPublic = doc.getBoolean("isPublic") ?: true,
                         isSensitive = doc.getBoolean("isSensitive") ?: doc.getBoolean("sensitiveContent") ?: false,
                         createdAtMs = createdAtMs,
@@ -167,6 +168,49 @@ class FeedRepository(
             )
         }
         return nowLiked
+    }
+
+    suspend fun repostVideo(video: VideoPost, myProfile: PublicProfile): Boolean {
+        require(provider.isConfigured) { "Firebase is not configured." }
+        require(video.id.isNotBlank()) { "Video is unavailable." }
+        val db = provider.firestore
+        val videoRef = db.collection("videos").document(video.id)
+        val repostRef = videoRef.collection("reposts").document(myProfile.uid)
+        val userRepostRef = db.collection("users").document(myProfile.uid)
+            .collection("reposts").document(video.id)
+        val created = db.runTransaction { tx ->
+            val videoSnap = tx.get(videoRef)
+            require(videoSnap.exists()) { "This video no longer exists." }
+            val repostSnap = tx.get(repostRef)
+            if (repostSnap.exists()) {
+                false
+            } else {
+                val currentCount = (videoSnap.data?.get("repostCount") as? Number)?.toLong() ?: 0L
+                val repostData = mapOf(
+                    "videoId" to video.id,
+                    "creatorUid" to video.creatorUid,
+                    "repostedByUid" to myProfile.uid,
+                    "repostedByName" to myProfile.displayName,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                )
+                tx.set(repostRef, repostData)
+                tx.set(userRepostRef, repostData)
+                tx.update(videoRef, "repostCount", currentCount + 1L)
+                true
+            }
+        }.await()
+        if (created && video.creatorUid != myProfile.uid) {
+            notificationRepository.sendNotification(
+                recipientUid = video.creatorUid,
+                actorUid = myProfile.uid,
+                actorName = myProfile.displayName,
+                type = "repost",
+                targetId = video.id,
+                title = "${myProfile.displayName} reposted your video",
+                body = video.caption.ifBlank { video.title }.ifBlank { "Your video was reposted on ZUNO" },
+            )
+        }
+        return created
     }
 
     suspend fun recordUniqueView(video: VideoPost, viewerUid: String) {
