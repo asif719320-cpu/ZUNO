@@ -41,6 +41,8 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.filled.Visibility
@@ -115,6 +117,11 @@ fun LiveScreen(
     var camEnabled by remember { mutableStateOf(true) }
     var streamTitle by remember { mutableStateOf("${me.displayName}'s ZUNO Live") }
     var selectedTopic by remember { mutableStateOf("Music") }
+    var liveFormat by remember { mutableStateOf("video") } // video | voice
+    var selectedLiveMusic by remember { mutableStateOf("No music selected") }
+    var showMusicPicker by remember { mutableStateOf(false) }
+    var musicPickerMode by remember { mutableStateOf("background") } // background | stage
+    var stageMusicEnabled by remember { mutableStateOf(false) }
     var viewersCount by remember { mutableIntStateOf(1) }
     var heartCount by remember { mutableIntStateOf(0) }
     var elapsedSec by remember { mutableIntStateOf(0) }
@@ -205,42 +212,39 @@ fun LiveScreen(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    color = if (mode == "watch") NeonCyan else CardSurface,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.clickable { mode = "watch" },
+                    color = if (liveFormat == "voice") VioletAccent else CardSurface,
+                    shape = RoundedCornerShape(20.dp),
+                    border = BorderStroke(1.dp, if (liveFormat == "voice") NeonCyan else BorderSlate),
+                    modifier = Modifier.clickable { liveFormat = "voice"; camEnabled = false },
                 ) {
-                    Text(
-                        text = "Watch",
-                        color = if (mode == "watch") MidnightAbyss else TextPrimary,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+                    Row(modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Mic, contentDescription = null, tint = if (liveFormat == "voice") NeonCyan else TextPrimary, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text("Voice", color = TextPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    }
                 }
                 Surface(
-                    color = if (mode == "host") NeonPink else CardSurface,
-                    shape = RoundedCornerShape(10.dp),
+                    color = if (mode == "host") NeonPink else RoseAlert,
+                    shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.clickable {
                         if (!canHostLive) {
                             viewModel.postMessage("Live hosting requires 1,000+ followers, 30+ days, and Owner approval.")
                             return@clickable
                         }
-                        if (hasCameraPerm) {
+                        if (hasCameraPerm || liveFormat == "voice") {
                             mode = "host"
                         } else {
                             permLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
                         }
                     },
                 ) {
-                    Text(
-                        text = "Go Live",
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+                    Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.LiveTv, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text("Go LIVE", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -255,7 +259,7 @@ fun LiveScreen(
                 .border(1.5.dp, if (isLiveBroadcasting) NeonPink else BorderSlate, RoundedCornerShape(18.dp))
                 .background(CardSurface),
         ) {
-            if (mode == "host" && camEnabled && hasCameraPerm) {
+            if (mode == "host" && liveFormat == "video" && camEnabled && hasCameraPerm) {
                 val previewView = remember { PreviewView(context) }
                 var activeCameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
                 DisposableEffect(useFrontCamera, camEnabled) {
@@ -390,7 +394,7 @@ fun LiveScreen(
                             Icon(Icons.Filled.Cameraswitch, contentDescription = "Flip", tint = NeonCyan)
                         }
                         IconButton(
-                            onClick = { camEnabled = !camEnabled },
+                            onClick = { camEnabled = !camEnabled; liveFormat = "video" },
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
@@ -434,8 +438,43 @@ fun LiveScreen(
             }
         }
 
-        // Topic & Title controls when hosting
+        // TikTok-inspired LIVE audio setup controls
         if (mode == "host" && !isLiveBroadcasting) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+            ) {
+                Text("LIVE setup", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        color = CardSurface, shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, BorderSlate),
+                        modifier = Modifier.weight(1f).clickable { musicPickerMode = "background"; showMusicPicker = true },
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Icon(Icons.Filled.MusicNote, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.height(6.dp))
+                            Text("Add Music", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(selectedLiveMusic, color = TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                    Surface(
+                        color = CardSurface, shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, if (stageMusicEnabled) NeonPink else BorderSlate),
+                        modifier = Modifier.weight(1f).clickable {
+                            if (stageMusicEnabled) stageMusicEnabled = false
+                            else { musicPickerMode = "stage"; showMusicPicker = true }
+                        },
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Icon(Icons.Filled.Headphones, contentDescription = null, tint = NeonPink, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.height(6.dp))
+                            Text("Stage Music", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(if (stageMusicEnabled) "Selected: $selectedLiveMusic" else "Add stage audio", color = TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
+                    }
+                }
+            }
             Column(modifier = Modifier.padding(horizontal = 12.dp)) {
                 OutlinedTextField(
                     value = streamTitle,
@@ -601,6 +640,37 @@ fun LiveScreen(
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = MidnightAbyss)
             }
         }
+    }
+
+    if (showMusicPicker) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showMusicPicker = false },
+            containerColor = ElevatedNavy,
+            title = { Text(if (musicPickerMode == "stage") "Stage Music" else "Add Music", color = TextPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose a music label for this LIVE setup. Audio playback is not connected yet.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                    listOf("No music selected", "Chill Vibes", "Acoustic Mood", "Upbeat Energy", "Ambient Stage").forEach { track ->
+                        Surface(
+                            color = if (selectedLiveMusic == track) VioletAccent else CardSurface,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                selectedLiveMusic = track
+                                if (musicPickerMode == "stage") stageMusicEnabled = track != "No music selected"
+                                showMusicPicker = false
+                            },
+                        ) {
+                            Text(track, color = TextPrimary, modifier = Modifier.padding(12.dp), fontWeight = if (selectedLiveMusic == track) FontWeight.Bold else FontWeight.Normal)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showMusicPicker = false }) {
+                    Text("Close", color = NeonCyan)
+                }
+            },
+        )
     }
 
     if (showGiftSheet) {
