@@ -278,6 +278,35 @@ fun SettingsPrivacyScreen(
                 onClick = { showBuyCoinsModal = true },
             )
 
+            SettingsSectionLabel("Playback & Downloads")
+            SettingsRow(
+                icon = Icons.Filled.Language,
+                title = "Video Autoplay",
+                subtitle = if (uiState.local.privacySettings.autoplayVideos) "Videos play automatically" else "Tap to enable autoplay",
+                onClick = {
+                    val cur = uiState.local.privacySettings
+                    viewModel.updatePrivacySettings(cur.copy(autoplayVideos = !cur.autoplayVideos))
+                },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Cached,
+                title = "Data Saver",
+                subtitle = if (uiState.local.privacySettings.dataSaver) "On • Reduce video data usage" else "Off • Standard playback",
+                onClick = {
+                    val cur = uiState.local.privacySettings
+                    viewModel.updatePrivacySettings(cur.copy(dataSaver = !cur.dataSaver))
+                },
+            )
+            SettingsRow(
+                icon = Icons.Filled.Lock,
+                title = "Download on Wi-Fi only",
+                subtitle = if (uiState.local.privacySettings.downloadsWifiOnly) "Enabled" else "Disabled",
+                onClick = {
+                    val cur = uiState.local.privacySettings
+                    viewModel.updatePrivacySettings(cur.copy(downloadsWifiOnly = !cur.downloadsWifiOnly))
+                },
+            )
+
             SettingsSectionLabel("Content & Storage")
             SettingsRow(
                 icon = Icons.Filled.Language,
