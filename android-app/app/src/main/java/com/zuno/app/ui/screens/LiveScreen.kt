@@ -158,6 +158,7 @@ fun LiveScreen(
         )
     }
     val canHostLive = uiState.isLiveApproved
+    val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
 
     val topSupporters = remember(uiState.local.giftSupporters, me.uid) {
         uiState.local.giftSupporters
@@ -304,13 +305,23 @@ fun LiveScreen(
                     )
                     if (!canHostLive && mode == "watch") {
                         Spacer(modifier = Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = viewModel::submitLiveAccessRequest,
-                            border = BorderStroke(1.dp, NeonCyan),
-                        ) {
-                            Icon(Icons.Filled.Lock, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Request Live Access", color = NeonCyan, fontWeight = FontWeight.Bold)
+                        when (myLiveRequest?.status) {
+                            "pending" -> Text("Request sent • Waiting for Owner approval", color = AmberWarn, fontWeight = FontWeight.SemiBold)
+                            "rejected" -> {
+                                Text("Previous request was not approved. You may submit a new request.", color = RoseAlert, style = MaterialTheme.typography.labelSmall)
+                                OutlinedButton(onClick = viewModel::submitLiveAccessRequest, enabled = elig.eligible, border = BorderStroke(1.dp, NeonCyan)) {
+                                    Text("Request Again", color = NeonCyan, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            else -> OutlinedButton(
+                                onClick = viewModel::submitLiveAccessRequest,
+                                enabled = elig.eligible,
+                                border = BorderStroke(1.dp, NeonCyan),
+                            ) {
+                                Icon(Icons.Filled.Lock, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Request Live Access", color = NeonCyan, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
