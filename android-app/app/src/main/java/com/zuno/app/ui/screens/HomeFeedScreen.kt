@@ -1,6 +1,8 @@
 package com.zuno.app.ui.screens
 
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.BorderStroke
@@ -46,8 +48,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -124,7 +127,8 @@ fun HomeFeedScreen(
     }
     val playbackState by playbackManager.state.collectAsStateWithLifecycle()
     var commentSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
-    var showVideoMenu by remember { mutableStateOf(false) }
+    var shareSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
+    var shareSearch by remember { mutableStateOf("") }
     var giftSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
     var showBuyCoinsDialog by remember { mutableStateOf(false) }
     var captionsEnabled by remember(uiState.local.privacySettings.autoCaptionsDefault) {
@@ -503,42 +507,12 @@ fun HomeFeedScreen(
                                 onClick = { giftSheetVideo = video },
                             )
 
-                            Box {
-                                FeedActionButton(
-                                    icon = Icons.Filled.MoreVert,
-                                    tint = TextPrimary,
-                                    label = "",
-                                    onClick = { showVideoMenu = true },
-                                )
-                                DropdownMenu(
-                                    expanded = showVideoMenu,
-                                    onDismissRequest = { showVideoMenu = false },
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text(if (isSaved) "Remove from Saved" else "Save video") },
-                                        onClick = { showVideoMenu = false; viewModel.toggleSaveVideo(video.id) },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Create Duet") },
-                                        onClick = { showVideoMenu = false; viewModel.startDuet(video); onOpenCreateDuet() },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Share video") },
-                                        onClick = {
-                                            showVideoMenu = false
-                                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(Intent.EXTRA_TEXT, "Watch ${video.creatorName} on ZUNO: ${video.caption.ifBlank { video.title }}")
-                                            }
-                                            context.startActivity(Intent.createChooser(sendIntent, "Share ZUNO Video"))
-                                        },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Views: ${ZunoDomainRules.formatCompactCount(video.viewsCount)}") },
-                                        onClick = { showVideoMenu = false },
-                                    )
-                                }
-                            }
+                            FeedActionButton(
+                                icon = Icons.Filled.MoreVert,
+                                tint = TextPrimary,
+                                label = "Share",
+                                onClick = { shareSheetVideo = video; shareSearch = "" },
+                            )
                         }
 
                         // Bottom-left creator, CC & caption info
@@ -755,6 +729,118 @@ fun HomeFeedScreen(
                     contentDescription = "Search Users & Videos",
                     tint = TextPrimary,
                 )
+            }
+        }
+
+        val activeShareVideo = shareSheetVideo
+        if (activeShareVideo != null) {
+            val shareUrl = "https://zuno-lac.vercel.app/"
+            val shareText = "Watch ${activeShareVideo.creatorName} on ZUNO: ${activeShareVideo.caption.ifBlank { activeShareVideo.title }}\n$shareUrl"
+            ModalBottomSheet(
+                onDismissRequest = { shareSheetVideo = null },
+                containerColor = Color(0xFF101426),
+                contentColor = TextPrimary,
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("Send to", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        TextButton(onClick = { shareSheetVideo = null }) { Text("Close", color = NeonCyan) }
+                    }
+                    OutlinedTextField(
+                        value = shareSearch,
+                        onValueChange = { shareSearch = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        placeholder = { Text("Search friends") },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    )
+                    val friends = uiState.profiles.filter { it.uid != uiState.currentUser?.uid &&
+                        (shareSearch.isBlank() || it.displayName.contains(shareSearch, true) || it.zunoId.contains(shareSearch, true)) }
+                        .take(12)
+                    if (friends.isNotEmpty()) {
+                        Text("Friends on ZUNO", color = NeonCyan, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                        friends.forEach { friend ->
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        viewModel.sendMessage(friend.uid, "ZUNO video: $shareUrl")
+                                        shareSheetVideo = null
+                                    }.padding(vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ZunoAvatar(photoUrl = friend.photoUrl, displayName = friend.displayName, size = 42.dp)
+                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                    Text(friend.displayName, fontWeight = FontWeight.SemiBold)
+                                    Text("ZUNO ID: ${friend.zunoId}", color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                                }
+                                Text("Send", color = NeonCyan, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Text("Share options", color = NeonCyan, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+                    val options = listOf(
+                        "Repost", "WhatsApp", "Copy Link", "WhatsApp Status",
+                        "Facebook", "Report", "Not Interested", "Download",
+                        "Add to Story", "Duet"
+                    )
+                    options.chunked(2).forEach { pair ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            pair.forEach { label ->
+                                Surface(
+                                    modifier = Modifier.weight(1f).padding(vertical = 4.dp).clickable {
+                                        when (label) {
+                                            "Copy Link" -> {
+                                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                                clipboard.setPrimaryClip(ClipData.newPlainText("ZUNO video link", shareUrl))
+                                                android.widget.Toast.makeText(context, "Link copied", android.widget.Toast.LENGTH_SHORT).show()
+                                                shareSheetVideo = null
+                                            }
+                                            "WhatsApp", "WhatsApp Status", "Facebook", "Repost" -> {
+                                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                                    if (label == "WhatsApp" || label == "WhatsApp Status") setPackage("com.whatsapp")
+                                                    if (label == "Facebook") setPackage("com.facebook.katana")
+                                                }
+                                                runCatching { context.startActivity(Intent.createChooser(intent, label)) }
+                                                shareSheetVideo = null
+                                            }
+                                            "Download" -> {
+                                                val downloadIntent = Intent(Intent.ACTION_VIEW).apply { data = android.net.Uri.parse(shareUrl) }
+                                                context.startActivity(downloadIntent)
+                                                shareSheetVideo = null
+                                            }
+                                            "Duet" -> {
+                                                viewModel.startDuet(activeShareVideo)
+                                                shareSheetVideo = null
+                                                onOpenCreateDuet()
+                                            }
+                                            "Report" -> {
+                                                viewModel.submitSafetyReport(activeShareVideo.creatorUid, activeShareVideo.creatorName, "video", "Reported from video share menu")
+                                                shareSheetVideo = null
+                                            }
+                                            "Not Interested" -> {
+                                                viewModel.toggleSaveVideo(activeShareVideo.id)
+                                                shareSheetVideo = null
+                                            }
+                                            "Add to Story" -> {
+                                                viewModel.sendMessage(uiState.currentUser?.uid.orEmpty(), "Add to Story: $shareUrl")
+                                                shareSheetVideo = null
+                                            }
+                                        }
+                                    },
+                                    color = Color(0xFF1B2340),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
+                                        Text(label, color = TextPrimary, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+                                    }
+                                }
+                            }
+                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
             }
         }
 
