@@ -68,6 +68,7 @@ data class VideoPost(
     val likesCount: Long = 0L,
     val viewsCount: Long = 0L,
     val commentsCount: Long = 0L,
+    val repostCount: Long = 0L,
     val isPublic: Boolean = true,
     val isSensitive: Boolean = false,
     val createdAtMs: Long = 0L,
