@@ -165,7 +165,8 @@ fun LiveScreen(
         )
     }
     val canHostLive = uiState.isLiveApproved
-    LaunchedEffect(canHostLive) { if (canHostLive && mode == "watch") mode = "host" }\n    val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
+    LaunchedEffect(canHostLive) { if (canHostLive && mode == "watch") mode = "host" }
+    val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
 
     val topSupporters = remember(uiState.local.giftSupporters, me.uid) {
         uiState.local.giftSupporters
