@@ -163,7 +163,7 @@ fun CreateUploadScreen(
 
     // Studio state (parity with Web CreateScreen.tsx)
     var step by remember { mutableStateOf("studio") } // "studio" | "edit" | "post"
-    var captureMode by remember { mutableStateOf("15s") } // "15s" | "60s" | "3m" | "Photo"
+    var captureMode by remember { mutableStateOf("15s") } // "10m" | "60s" | "15s" | "Photo" | "Text"
     var speedOption by remember { mutableStateOf("1x") } // "0.5x" | "1x" | "2x" | "3x"
     var timerSec by remember { mutableIntStateOf(0) } // 0, 3, 10
     var countdownRemaining by remember { mutableIntStateOf(0) }
@@ -206,8 +206,8 @@ fun CreateUploadScreen(
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
 
     val maxModeSec = when (captureMode) {
+        "10m" -> 600
         "60s" -> 60
-        "3m" -> 180
         else -> 15
     }
 
@@ -385,10 +385,11 @@ fun CreateUploadScreen(
             .fillMaxSize()
             .background(MidnightAbyss)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .then(if (isCameraOpen) Modifier else Modifier.verticalScroll(rememberScrollState()))
+            .padding(if (isCameraOpen) 0.dp else 16.dp),
     ) {
         // Header + 3-Step Indicator
+        if (!isCameraOpen) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -430,8 +431,9 @@ fun CreateUploadScreen(
             }
         }
 
+        }
         // Duet Source Banner if active
-        if (duetSource != null) {
+        if (!isCameraOpen && duetSource != null) {
             Spacer(modifier = Modifier.height(10.dp))
             Surface(
                 color = VioletAccent.copy(alpha = 0.16f),
@@ -462,14 +464,15 @@ fun CreateUploadScreen(
             }
         }
 
+        if (!isCameraOpen) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Capture mode row (15s | 60s | 3m | Photo)
+        // Capture mode row (TikTok-style duration and content modes)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("15s", "60s", "3m", "Photo").forEach { m ->
+            listOf("10m", "60s", "15s", "Photo", "Text").forEach { m ->
                 val active = captureMode == m
                 Surface(
                     color = if (active) NeonCyan else CardSurface,
@@ -478,7 +481,12 @@ fun CreateUploadScreen(
                         .weight(1f)
                         .clickable {
                             captureMode = m
-                            if (selectedUri == null) isVideo = m != "Photo"
+                            if (m == "Text") {
+                                showTextPanel = true
+                                isVideo = true
+                            } else if (selectedUri == null) {
+                                isVideo = m != "Photo"
+                            }
                         },
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
@@ -537,6 +545,7 @@ fun CreateUploadScreen(
             }
         }
 
+        }
         Spacer(modifier = Modifier.height(12.dp))
 
         // Main Viewport: CameraX OR Media Preview OR Empty Studio
@@ -551,8 +560,8 @@ fun CreateUploadScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(9f / 14f)
-                    .clip(RoundedCornerShape(20.dp))
+                    .then(if (isCameraOpen) Modifier.weight(1f) else Modifier.aspectRatio(9f / 14f))
+                    .clip(if (isCameraOpen) RoundedCornerShape(0.dp) else RoundedCornerShape(20.dp))
                     .border(if (selectedEffect == "Neon Edge") 3.dp else 1.5.dp, effectBorderColor, RoundedCornerShape(20.dp)),
             ) {
                 val previewView = remember { PreviewView(context) }
@@ -719,13 +728,24 @@ fun CreateUploadScreen(
                             )
                         }
                     } else {
-                        Surface(color = MidnightAbyss.copy(alpha = 0.65f), shape = RoundedCornerShape(10.dp)) {
-                            Text(
-                                text = "${selectedFilter.name} • $speedOption",
-                                color = NeonCyan,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            )
+                        Surface(
+                            color = MidnightAbyss.copy(alpha = 0.72f),
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier.clickable { showMusicSheet = true },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(Icons.Filled.MusicNote, contentDescription = null, tint = Color.White)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (selectedTrack != null || customAudioLabel.isNotBlank()) effectiveAudioLabel else "Add sound",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                     }
                     IconButton(
@@ -809,36 +829,98 @@ fun CreateUploadScreen(
                     )
                 }
 
-                // Record Button
-                Button(
-                    onClick = {
-                        if (isRecording) {
-                            activeRecording?.stop()
-                            activeRecording = null
-                            isRecording = false
-                        } else if (timerSec > 0) {
-                            countdownRemaining = timerSec
-                        } else {
-                            startCameraRecordingNow()
-                        }
-                    },
+                // TikTok-style bottom capture controls: gallery, duration/mode selector, shutter.
+                Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isRecording) RoseAlert else NeonPink,
-                        contentColor = Color.White,
-                    ),
-                    shape = RoundedCornerShape(24.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = when {
-                            captureMode == "Photo" -> "Take Photo"
-                            isRecording -> "Stop Recording"
-                            else -> "Start Recording"
-                        },
-                        fontWeight = FontWeight.Bold,
-                    )
+                    IconButton(
+                        onClick = { mediaPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MidnightAbyss.copy(alpha = 0.62f)),
+                    ) {
+                        Icon(Icons.Filled.PhotoLibrary, contentDescription = "Gallery", tint = Color.White)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(78.dp)
+                            .clip(CircleShape)
+                            .border(5.dp, Color.White, CircleShape)
+                            .padding(5.dp)
+                            .clip(CircleShape)
+                            .background(if (isRecording) RoseAlert else NeonPink)
+                            .clickable {
+                                if (isRecording) {
+                                    activeRecording?.stop()
+                                    activeRecording = null
+                                    isRecording = false
+                                } else if (timerSec > 0) {
+                                    countdownRemaining = timerSec
+                                } else {
+                                    startCameraRecordingNow()
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (isRecording) {
+                            Box(
+                                modifier = Modifier
+                                    .size(25.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(Color.White),
+                            )
+                        } else if (captureMode == "Photo") {
+                            Icon(Icons.Filled.Videocam, contentDescription = "Take photo", tint = Color.White, modifier = Modifier.size(30.dp))
+                        }
+                    }
+                    IconButton(
+                        onClick = { mediaPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MidnightAbyss.copy(alpha = 0.62f)),
+                    ) {
+                        Icon(Icons.Filled.PhotoLibrary, contentDescription = "Photos", tint = Color.White)
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 104.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf("10m", "60s", "15s", "Photo", "Text").forEach { mode ->
+                        val active = captureMode == mode
+                        Text(
+                            text = mode.uppercase(),
+                            color = if (active) Color.White else Color.White.copy(alpha = 0.72f),
+                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(if (active) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                                .clickable {
+                                    captureMode = mode
+                                    if (mode == "Text") {
+                                        showTextPanel = true
+                                        showFilterPanel = false
+                                        showEffectPanel = false
+                                        isVideo = true
+                                    } else if (selectedUri == null) {
+                                        isVideo = mode != "Photo"
+                                    }
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
         } else if (selectedUri != null) {
