@@ -389,6 +389,7 @@ fun BuyCoinsDialog(
 fun CreatorWalletDialog(
     uiState: ZunoUiState,
     onDismiss: () -> Unit,
+    isOwner: Boolean = false,
     onOpenBuyCoins: () -> Unit,
     onTopUp: (Double, PayoutProvider, String) -> Unit,
     onBindAccount: (PayoutProvider, String, String) -> Unit,
@@ -454,14 +455,19 @@ fun CreatorWalletDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    listOf("Withdraw", "Top-Up", "Bind/PIN", "History").forEachIndexed { idx, label ->
-                        val active = tab == idx
+                    val walletTabs = if (isOwner) {
+                        listOf(0 to "Withdraw", 2 to "Bind/PIN", 3 to "History")
+                    } else {
+                        listOf(0 to "Withdraw", 1 to "Top-Up", 2 to "Bind/PIN", 3 to "History")
+                    }
+                    walletTabs.forEach { (tabIndex, label) ->
+                        val active = tab == tabIndex
                         Surface(
                             color = if (active) NeonCyan else CardSurface,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .clickable { tab = idx },
+                                .clickable { tab = tabIndex },
                         ) {
                             Text(
                                 text = label,
@@ -476,6 +482,7 @@ fun CreatorWalletDialog(
 
                 when (tab) {
                     0 -> {
+                        if (!isOwner) {
                         OutlinedButton(
                             onClick = onOpenBuyCoins,
                             modifier = Modifier.fillMaxWidth(),
@@ -484,6 +491,8 @@ fun CreatorWalletDialog(
                             Icon(Icons.Filled.MonetizationOn, contentDescription = null, tint = AmberWarn, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Buy Coins (Rs. 1,000 = 800 Coins)", color = AmberWarn, fontWeight = FontWeight.Bold)
+                        }
+
                         }
 
                         val bound = uiState.local.boundAccount
