@@ -446,11 +446,13 @@ fun CreatorWalletDialog(
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
                         )
+                        if (!isOwner) {
                         Text(
                             text = "Coins: ${uiState.effectiveCoins} • Share: Rs. 0.70/coin",
                             color = NeonCyan,
                             style = MaterialTheme.typography.labelSmall,
                         )
+                        }
                     }
                 }
 
@@ -596,7 +598,7 @@ fun CreatorWalletDialog(
 
                     2 -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            PayoutProvider.entries.forEach { p ->
+                            (if (isOwner) listOf(PayoutProvider.EASYPAISA) else PayoutProvider.entries).forEach { p ->
                                 val active = bindProvider == p
                                 Surface(
                                     color = if (active) NeonCyan else CardSurface,
