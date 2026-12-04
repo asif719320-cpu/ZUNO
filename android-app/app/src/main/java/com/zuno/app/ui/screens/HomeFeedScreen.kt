@@ -460,7 +460,7 @@ fun HomeFeedScreen(
                                 FeedActionButton(
                                     icon = Icons.Filled.MoreVert,
                                     tint = TextPrimary,
-                                    label = "More",
+                                    label = "",
                                     onClick = { showVideoMenu = true },
                                 )
                                 DropdownMenu(
