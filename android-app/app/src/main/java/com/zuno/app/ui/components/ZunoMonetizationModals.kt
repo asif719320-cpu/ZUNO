@@ -901,9 +901,9 @@ fun PrivacySettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = ElevatedNavy,
-        titleContentColor = TextPrimary,
-        textContentColor = TextPrimary,
+        containerColor = Color.White,
+        titleContentColor = Color(0xFF111827),
+        textContentColor = Color(0xFF111827),
         title = { Text("Privacy & Safety Controls", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -913,13 +913,13 @@ fun PrivacySettingsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Private Account", fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                        Text("Approve who follows you", color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                        Text("Private Account", fontWeight = FontWeight.SemiBold, color = Color(0xFF111827))
+                        Text("Approve who follows you", color = Color(0xFF6B7280), style = MaterialTheme.typography.labelSmall)
                     }
                     Switch(
                         checked = draft.isPrivateAccount,
                         onCheckedChange = { draft = draft.copy(isPrivateAccount = it) },
-                        colors = SwitchDefaults.colors(checkedTrackColor = NeonCyan),
+                        colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF2563EB)),
                     )
                 }
 
@@ -960,7 +960,7 @@ fun PrivacySettingsDialog(
                     listOf("everyone", "followers", "nobody").forEach { opt ->
                         val active = draft.whoCanMessage == opt
                         Surface(
-                            color = if (active) NeonCyan else CardSurface,
+                            color = if (active) Color(0xFF2563EB) else Color(0xFFF3F4F6),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -968,7 +968,7 @@ fun PrivacySettingsDialog(
                         ) {
                             Text(
                                 text = opt.replaceFirstChar { it.uppercase() },
-                                color = if (active) MidnightAbyss else TextPrimary,
+                                color = if (active) Color.White else Color(0xFF111827),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(8.dp),
@@ -984,7 +984,7 @@ fun PrivacySettingsDialog(
                     onSave(draft)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = MidnightAbyss),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB), contentColor = Color.White),
             ) {
                 Text("Save", fontWeight = FontWeight.Bold)
             }
