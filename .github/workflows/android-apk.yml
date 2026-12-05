@@ -1,3 +1,4 @@
+# Build validation for the isolated LiveScreen verifier fix.
 name: Build ZUNO Android APK
 
 on:
