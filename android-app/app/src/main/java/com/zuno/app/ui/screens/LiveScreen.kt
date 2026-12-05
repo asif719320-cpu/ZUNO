@@ -519,6 +519,20 @@ fun LiveScreen(
                 ) {
                     IconButton(onClick = {
                         viewModel.submitSafetyReport(session.hostUid, session.hostName, "live", "LIVE stream report")
+                        scope.launch {
+                            runCatching {
+                                firestore?.collection("liveReports")?.add(
+                                    mapOf(
+                                        "reporterUid" to currentUser.uid,
+                                        "targetUid" to session.hostUid,
+                                        "targetName" to session.hostName,
+                                        "reason" to "LIVE stream report",
+                                        "roomName" to session.roomName,
+                                        "createdAtMs" to System.currentTimeMillis(),
+                                    )
+                                )?.await()
+                            }
+                        }
                         errorText = "Your report was submitted."
                     }) {
                         Icon(Icons.Filled.Report, contentDescription = "Report LIVE", tint = NeonPink)
