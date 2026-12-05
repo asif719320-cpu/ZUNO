@@ -434,7 +434,7 @@ fun LiveScreen(
             val hostParticipant = if (activeIsHost) {
                 room.localParticipant
             } else {
-                remoteParticipants.values.firstOrNull { it.identity.value.value == session.hostUid }
+                remoteParticipants.values.firstOrNull { it.identity?.value == session.hostUid }
             }
 
             Box(
