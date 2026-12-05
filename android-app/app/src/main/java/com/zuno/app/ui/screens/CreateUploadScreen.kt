@@ -163,7 +163,7 @@ fun CreateUploadScreen(
 
     // Studio state (parity with Web CreateScreen.tsx)
     var step by remember { mutableStateOf("studio") } // "studio" | "edit" | "post"
-    var captureMode by remember { mutableStateOf("15s") } // "15s" | "60s" | "3m" | "Photo"
+    var captureMode by remember { mutableStateOf("15s") } // TikTok-style: "10m" | "60s" | "15s" | "Photo" | "Text"
     var speedOption by remember { mutableStateOf("1x") } // "0.5x" | "1x" | "2x" | "3x"
     var timerSec by remember { mutableIntStateOf(0) } // 0, 3, 10
     var countdownRemaining by remember { mutableIntStateOf(0) }
@@ -206,7 +206,7 @@ fun CreateUploadScreen(
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
 
     val maxModeSec = when (captureMode) {
-        "3m" -> 180
+        "10m" -> 600
         "60s" -> 60
         else -> 15
     }
@@ -575,7 +575,7 @@ fun CreateUploadScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("15s", "60s", "3m", "Photo").forEach { m ->
+            listOf("10m", "60s", "15s", "Photo", "Text").forEach { m ->
                 val active = captureMode == m
                 Surface(
                     color = if (active) NeonCyan else CardSurface,
@@ -952,12 +952,12 @@ fun CreateUploadScreen(
                     }
                     Box(
                         modifier = Modifier
-                            .size(78.dp)
+                            .size(64.dp)
                             .clip(CircleShape)
-                            .border(5.dp, Color.White, CircleShape)
-                            .padding(5.dp)
+                            .border(4.dp, Color.White, CircleShape)
+                            .padding(4.dp)
                             .clip(CircleShape)
-                            .background(if (isRecording) RoseAlert else NeonPink)
+                            .background(RoseAlert)
                             .clickable {
                                 if (isRecording) {
                                     activeRecording?.stop()
