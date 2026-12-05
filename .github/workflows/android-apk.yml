@@ -75,7 +75,30 @@ jobs:
           fi
           echo "Firebase Android package name verified."
 
-      - name: Run Unit Tests & Build Debug APK
+      - name: Configure permanent ZUNO APK signing
+        env:
+          ZUNO_KEYSTORE_BASE64: ${{ secrets.ZUNO_KEYSTORE_BASE64 }}
+          ZUNO_KEYSTORE_PASSWORD: ${{ secrets.ZUNO_KEYSTORE_PASSWORD }}
+          ZUNO_KEY_ALIAS: ${{ secrets.ZUNO_KEY_ALIAS }}
+          ZUNO_KEY_PASSWORD: ${{ secrets.ZUNO_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$ZUNO_KEYSTORE_BASE64" ] || [ -z "$ZUNO_KEYSTORE_PASSWORD" ] || [ -z "$ZUNO_KEY_ALIAS" ] || [ -z "$ZUNO_KEY_PASSWORD" ]; then
+            echo "ERROR: Permanent signing is not configured. Add all four ZUNO signing secrets in GitHub Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          KEYSTORE_PATH="$GITHUB_WORKSPACE/android-app/zuno-upload-key.jks"
+          printf '%s' "$ZUNO_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "ZUNO_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "ZUNO_KEYSTORE_PASSWORD=$ZUNO_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ZUNO_KEY_ALIAS=$ZUNO_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ZUNO_KEY_PASSWORD=$ZUNO_KEY_PASSWORD" >> "$GITHUB_ENV"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ZUNO_KEYSTORE_PASSWORD" -alias "$ZUNO_KEY_ALIAS" >/dev/null
+          echo "Permanent ZUNO signing key verified."
+
+      - name: Run Unit Tests & Build Signed APK
         shell: bash
         run: |
           set -o pipefail
@@ -97,16 +120,14 @@ jobs:
             fi
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Print APK Signing SHA-1 / SHA-256 for Firebase Console
+      - name: Print permanent APK signing fingerprints
         shell: bash
         run: |
-          if [ -f "$HOME/.android/debug.keystore" ]; then
-            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1|SHA256" || true
-          fi
+          keytool -list -v -keystore "$ZUNO_KEYSTORE_PATH" -alias "$ZUNO_KEY_ALIAS" -storepass "$ZUNO_KEYSTORE_PASSWORD" -keypass "$ZUNO_KEY_PASSWORD" | grep -E "SHA1:|SHA256:" || true
 
-      - name: Upload Debug APK Artifact
+      - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zuno-android-debug-apk
+          name: zuno-android-signed-apk
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
