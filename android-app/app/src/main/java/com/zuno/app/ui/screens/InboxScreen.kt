@@ -154,21 +154,7 @@ fun InboxScreen(
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
             )
-            Surface(
-                color = NeonPink.copy(alpha = 0.2f),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, NeonPink.copy(alpha = 0.6f)),
-                modifier = Modifier.clickable(onClick = onOpenLive),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.LiveTv, contentDescription = null, tint = NeonPink, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text("Live Studio", color = NeonPink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
-            }
+
         }
         Spacer(modifier = Modifier.height(10.dp))
 
