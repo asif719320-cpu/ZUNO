@@ -1045,7 +1045,7 @@ class ZunoMainViewModel(
         }
         val existing = _localState.value.liveRequests.firstOrNull { it.userUid == me.uid && it.status == "pending" }
         if (existing != null) {
-            _statusMessage.value = "Your Live access request is already pending Owner approval."
+            _statusMessage.value = "Your account meets the LIVE eligibility requirements."
             return
         }
         val req = LiveRequestItem(
@@ -1055,13 +1055,13 @@ class ZunoMainViewModel(
             zunoId = me.zunoId,
             followersCount = elig.followersCount,
             accountAgeDays = elig.accountAgeDays,
-            status = if (uiState.value.isOwner) "approved" else "pending",
+            status = "approved",
             requestedAtMs = System.currentTimeMillis(),
         )
         val nextList = listOf(req) + _localState.value.liveRequests
         localStore.setLiveRequests(nextList)
         _localState.value = _localState.value.copy(liveRequests = nextList)
-        _statusMessage.value = if (req.status == "approved") "Live Studio unlocked!" else "Live request submitted for Owner verification!"
+        _statusMessage.value = "Live Studio unlocked!"
     }
 
     // Privacy, Safety & Cache
