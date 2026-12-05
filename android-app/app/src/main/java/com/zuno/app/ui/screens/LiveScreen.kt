@@ -167,7 +167,6 @@ fun LiveScreen(
         )
     }
     val canHostLive = isPrivilegedLiveUser || uiState.isLiveApproved
-    LaunchedEffect(canHostLive) { if (canHostLive) mode = "host" }
     val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
 
     val topSupporters = remember(uiState.local.giftSupporters, me.uid) {
@@ -263,28 +262,41 @@ fun LiveScreen(
                 .background(CardSurface),
         ) {
             if (mode == "host" && liveFormat == "video" && camEnabled && hasCameraPerm) {
-                val previewView = remember { PreviewView(context) }
+                var previewView by remember { mutableStateOf<PreviewView?>(null) }
                 var activeCameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-                DisposableEffect(useFrontCamera, camEnabled) {
-                    val providerFuture = ProcessCameraProvider.getInstance(context)
-                    val executor = ContextCompat.getMainExecutor(context)
-                    providerFuture.addListener({
+                AndroidView(
+                    factory = { viewContext ->
+                        PreviewView(viewContext).also { previewView = it }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    update = { view ->
+                        previewView = view
+                    },
+                )
+                DisposableEffect(useFrontCamera, camEnabled, previewView) {
+                    val targetPreview = previewView
+                    if (targetPreview != null) {
                         runCatching {
-                            val cameraProvider = providerFuture.get()
-                            activeCameraProvider = cameraProvider
-                            val preview = Preview.Builder().build().apply {
-                                surfaceProvider = previewView.surfaceProvider
-                            }
-                            val selector = if (useFrontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-                            cameraProvider.unbindAll()
-                            cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview)
+                            val providerFuture = ProcessCameraProvider.getInstance(context)
+                            val executor = ContextCompat.getMainExecutor(context)
+                            providerFuture.addListener({
+                                runCatching {
+                                    val cameraProvider = providerFuture.get()
+                                    activeCameraProvider = cameraProvider
+                                    val preview = Preview.Builder().build().apply {
+                                        surfaceProvider = targetPreview.surfaceProvider
+                                    }
+                                    val selector = if (useFrontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+                                    cameraProvider.unbindAll()
+                                    cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview)
+                                }
+                            }, executor)
                         }
-                    }, executor)
+                    }
                     onDispose {
                         runCatching { activeCameraProvider?.unbindAll() }
                     }
                 }
-                AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
             } else {
                 Column(
                     modifier = Modifier
