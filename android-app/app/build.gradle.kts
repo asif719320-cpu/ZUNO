@@ -13,8 +13,10 @@ android {
         applicationId = "com.zuno.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // Increase automatically on every GitHub Actions build so Android can recognize updates.
+        val ciBuildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = ciBuildNumber
+        versionName = "1.0.$ciBuildNumber"
         buildConfigField("String", "ZUNO_API_BASE_URL", "\"https://zuno-lac.vercel.app\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
