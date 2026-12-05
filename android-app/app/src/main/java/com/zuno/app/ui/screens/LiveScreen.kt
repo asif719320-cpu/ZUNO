@@ -393,7 +393,7 @@ fun LiveScreen(
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(sessions, key = { it.roomName }) { session ->
+                        items(sessions.filterNot { uiState.local.blockedUids.contains(it.hostUid) }, key = { it.roomName }) { session ->
                             Surface(
                                 color = CardSurface,
                                 shape = RoundedCornerShape(14.dp),
@@ -412,9 +412,13 @@ fun LiveScreen(
                                     }
                                     Button(
                                         onClick = {
-                                            scope.launch {
-                                                runCatching { joinLiveSession(session) }
-                                                    .onFailure { errorText = it.message ?: "Could not join LIVE." }
+                                            if (uiState.local.blockedUids.contains(session.hostUid)) {
+                                                errorText = "This creator is blocked in your ZUNO account."
+                                            } else {
+                                                scope.launch {
+                                                    runCatching { joinLiveSession(session) }
+                                                        .onFailure { errorText = it.message ?: "Could not join LIVE." }
+                                                }
                                             }
                                         },
                                         colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
