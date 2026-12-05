@@ -666,19 +666,19 @@ fun HomeFeedScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
-                color = NeonPink.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, NeonPink.copy(alpha = 0.7f)),
-                modifier = Modifier.clickable(onClick = onOpenLive),
+                color = NeonPink,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .clickable(onClick = onOpenLive)
+                    .padding(vertical = 1.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.LiveTv, contentDescription = "Open LIVE", tint = NeonPink, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("LIVE", color = NeonPink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                }
+                Text(
+                    "LIVE",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                )
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
