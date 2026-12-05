@@ -78,6 +78,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.zuno.app.core.model.LiveChatMessage
 import com.zuno.app.core.model.VirtualGiftItem
+import com.zuno.app.core.model.UserRole
 import com.zuno.app.core.model.ZunoDomainRules
 import com.zuno.app.core.safety.ModerationPolicyMode
 import com.zuno.app.core.safety.ZunoSafetyModeration
