@@ -163,7 +163,7 @@ fun CreateUploadScreen(
 
     // Studio state (parity with Web CreateScreen.tsx)
     var step by remember { mutableStateOf("studio") } // "studio" | "edit" | "post"
-    var captureMode by remember { mutableStateOf("15s") } // "10m" | "60s" | "15s" | "Photo" | "Text"
+    var captureMode by remember { mutableStateOf("15s") } // "15s" | "60s" | "3m" | "Photo"
     var speedOption by remember { mutableStateOf("1x") } // "0.5x" | "1x" | "2x" | "3x"
     var timerSec by remember { mutableIntStateOf(0) } // 0, 3, 10
     var countdownRemaining by remember { mutableIntStateOf(0) }
@@ -206,7 +206,7 @@ fun CreateUploadScreen(
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
 
     val maxModeSec = when (captureMode) {
-        "10m" -> 600
+        "3m" -> 180
         "60s" -> 60
         else -> 15
     }
@@ -575,7 +575,7 @@ fun CreateUploadScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("10m", "60s", "15s", "Photo", "Text").forEach { m ->
+            listOf("15s", "60s", "3m", "Photo").forEach { m ->
                 val active = captureMode == m
                 Surface(
                     color = if (active) NeonCyan else CardSurface,
@@ -1000,7 +1000,7 @@ fun CreateUploadScreen(
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf("10m", "60s", "15s", "Photo", "Text").forEach { mode ->
+                    listOf("15s", "60s", "3m", "Photo").forEach { mode ->
                         val active = captureMode == mode
                         Text(
                             text = mode.uppercase(),
