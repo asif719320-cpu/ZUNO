@@ -427,24 +427,23 @@ fun LiveScreen(
 
                     Button(
                         onClick = {
-                            isLiveBroadcasting = !isLiveBroadcasting
-                            if (isLiveBroadcasting) {
-                                liveChat.add(
-                                    LiveChatMessage(
-                                        id = "sys_${System.currentTimeMillis()}",
-                                        senderName = "ZUNO Live",
-                                        text = "${me.displayName} started live in $selectedTopic!",
-                                    )
-                                )
-                            }
+                            // Never show a fake LIVE state: this Android build has no
+                            // configured LiveKit room connection yet.
+                            isLiveBroadcasting = false
+                            viewModel.postMessage(
+                                "LIVE is not ready: the secure LiveKit server connection is not configured. " +
+                                    "Add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to the server environment, " +
+                                    "then connect the authenticated room-token API before starting a broadcast."
+                            )
                         },
+                        enabled = !isLiveBroadcasting,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isLiveBroadcasting) RoseAlert else NeonPink,
+                            containerColor = RoseAlert,
                             contentColor = Color.White,
                         ),
                         shape = RoundedCornerShape(12.dp),
                     ) {
-                        Text(if (isLiveBroadcasting) "End Live" else "Start Live", fontWeight = FontWeight.Bold)
+                        Text("LIVE server setup required", fontWeight = FontWeight.Bold)
                     }
                 }
             }
