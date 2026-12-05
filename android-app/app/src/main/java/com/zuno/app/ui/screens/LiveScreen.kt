@@ -157,11 +157,12 @@ fun LiveScreen(
         }
     }
 
-    val elig = remember(me, uiState.followerUids.size, uiState.isOwner) {
+    val isPrivilegedLiveUser = uiState.isOwner || me.role == UserRole.ADMIN || me.role == UserRole.OWNER
+    val elig = remember(me, uiState.followerUids.size, isPrivilegedLiveUser) {
         ZunoDomainRules.checkLiveEligibility(
             followersCount = maxOf(me.followersCount, uiState.followerUids.size.toLong()),
             createdAtMs = me.createdAtMs,
-            isOwner = uiState.isOwner,
+            isOwner = isPrivilegedLiveUser,
         )
     }
     val canHostLive = elig.eligible
@@ -301,7 +302,7 @@ fun LiveScreen(
                     )
                     Text(
                         text = if (!canHostLive) {
-                            "Host eligibility: ${elig.followersCount}/1000 followers • ${elig.accountAgeDays}/30 days"
+                            "Host eligibility: ${elig.followersCount}/30000 followers • ${elig.accountAgeDays}/30 days"
                         } else {
                             streamTitle
                         },
@@ -311,7 +312,7 @@ fun LiveScreen(
                     if (!canHostLive && mode == "watch") {
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            "To start your own LIVE, you need at least 1,000 followers and an account that is 30 days old.",
+                            "To start your own LIVE, you need at least 30,000 followers and an account that is 30 days old.",
                             color = AmberWarn,
                             style = MaterialTheme.typography.labelSmall,
                         )
