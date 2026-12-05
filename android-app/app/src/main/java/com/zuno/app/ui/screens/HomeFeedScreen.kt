@@ -665,25 +665,32 @@ fun HomeFeedScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            Surface(
                 modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onOpenLive)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                color = Color(0xFFB71C3B),
+                shape = RoundedCornerShape(10.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Filled.LiveTv,
-                    contentDescription = "Open ZUNO LIVE",
-                    tint = Color.White,
-                    modifier = Modifier.size(27.dp),
-                )
-                Text(
-                    "LIVE",
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LiveTv,
+                        contentDescription = "Open LIVE",
+                        tint = Color.White,
+                        modifier = Modifier.size(19.dp),
+                    )
+                    Text(
+                        "LIVE",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
