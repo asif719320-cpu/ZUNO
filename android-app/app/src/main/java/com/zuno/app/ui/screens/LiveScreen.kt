@@ -233,7 +233,7 @@ fun LiveScreen(
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.clickable {
                         if (!canHostLive) {
-                            viewModel.postMessage("Live hosting requires at least 1,000 followers and an account age of 30 days.")
+                            viewModel.postMessage("Live hosting requires at least 30,000 followers and an account age of 30 days.")
                             return@clickable
                         }
                         if (hasCameraPerm || liveFormat == "voice") {
