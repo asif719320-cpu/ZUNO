@@ -987,7 +987,7 @@ class ZunoMainViewModel(
                     active = true,
                     expiresAtMs = System.currentTimeMillis() + 30L * 24L * 60L * 60L * 1000L,
                     paymentMethod = method,
-                    status = "approved",
+                    status = "pending",
                 )
                 localStore.setBlueTickSubscription(me.uid, nextSub)
 
@@ -1040,12 +1040,12 @@ class ZunoMainViewModel(
             isOwner = uiState.value.isOwner || me.role == UserRole.ADMIN || me.role == UserRole.OWNER,
         )
         if (!elig.eligible) {
-            _statusMessage.value = "Live requires 30,000+ followers and a 30+ day old account (current: ${elig.followersCount} followers, ${elig.accountAgeDays} days)."
+            _statusMessage.value = "LIVE request requires 1,000+ followers and an account age of 30+ days (current: ${elig.followersCount} followers, ${elig.accountAgeDays} days)."
             return
         }
         val existing = _localState.value.liveRequests.firstOrNull { it.userUid == me.uid && it.status == "pending" }
         if (existing != null) {
-            _statusMessage.value = "Your account meets the LIVE eligibility requirements."
+            _statusMessage.value = "Your LIVE request is already pending Owner/Admin approval."
             return
         }
         val req = LiveRequestItem(
@@ -1061,7 +1061,7 @@ class ZunoMainViewModel(
         val nextList = listOf(req) + _localState.value.liveRequests
         localStore.setLiveRequests(nextList)
         _localState.value = _localState.value.copy(liveRequests = nextList)
-        _statusMessage.value = "Live Studio unlocked!"
+        _statusMessage.value = "LIVE request sent to Owner/Admin for approval."
     }
 
     // Privacy, Safety & Cache
@@ -1172,7 +1172,7 @@ class ZunoMainViewModel(
     }
 
     fun reviewLiveRequest(reqId: String, approve: Boolean) {
-        if (!uiState.value.isOwner) return
+        if (!uiState.value.isOwner && uiState.value.currentUser?.role != UserRole.ADMIN && uiState.value.currentUser?.role != UserRole.OWNER) return
         val updated = _localState.value.liveRequests.map {
             if (it.id == reqId) it.copy(status = if (approve) "approved" else "rejected") else it
         }
