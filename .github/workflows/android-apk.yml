@@ -46,6 +46,14 @@ jobs:
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      # Keep the same debug signing key between GitHub-hosted build runners.
+      # This lets Android install each new APK as an update over the existing app.
+      - name: Restore persistent ZUNO debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: zuno-android-debug-signing-key-v1
+
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -79,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle testDebugUnitTest assembleDebug --no-daemon --console=plain 2>&1 | tee /tmp/gradle-build.log
+          gradle testDebugUnitTest assembleDebug -PzunoVersionCode=${GITHUB_RUN_NUMBER} --no-daemon --console=plain 2>&1 | tee /tmp/gradle-build.log
 
       - name: Print Build Error Summary
         if: failure()
