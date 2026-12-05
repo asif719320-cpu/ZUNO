@@ -148,7 +148,6 @@ fun ProfileScreen(
     var showBlueTickDialog by remember { mutableStateOf(false) }
     var showActivityDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
-    var showLiveGateDialog by remember { mutableStateOf(false) }
     var pendingDeleteVideo by remember { mutableStateOf<VideoPost?>(null) }
 
     val displayedVideos = when (activeTab) {
@@ -254,14 +253,6 @@ fun ProfileScreen(
                     showMenuDrawer = false
                     showActivityDialog = true
                 }
-                DrawerMenuRow(Icons.Filled.LiveTv, "ZUNO Live Studio", if (uiState.isLiveApproved) "Approved — Tap to Go Live" else "1,000+ followers & 30+ days") {
-                    showMenuDrawer = false
-                    if (uiState.isLiveApproved) {
-                        onOpenLive()
-                    } else {
-                        showLiveGateDialog = true
-                    }
-                }
                 DrawerMenuRow(Icons.Filled.Shield, "Privacy & Safety", "Account visibility, DM & captions") {
                     showMenuDrawer = false
                     showPrivacyDialog = true
@@ -363,60 +354,6 @@ fun ProfileScreen(
         )
     }
 
-    if (showLiveGateDialog) {
-        val elig = ZunoDomainRules.checkLiveEligibility(
-            followersCount = maxOf(me.followersCount, uiState.followerUids.size.toLong()),
-            createdAtMs = me.createdAtMs,
-            isOwner = uiState.isOwner,
-        )
-        AlertDialog(
-            onDismissRequest = { showLiveGateDialog = false },
-            containerColor = ElevatedNavy,
-            titleContentColor = TextPrimary,
-            textContentColor = TextPrimary,
-            title = { Text("ZUNO Live Eligibility", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "• Followers: ${elig.followersCount} / 1,000 ${if (elig.followersOk) "✓" else "✗"}",
-                        color = if (elig.followersOk) EmeraldOk else AmberWarn,
-                    )
-                    Text(
-                        text = "• Account Age: ${elig.accountAgeDays} / 30 days ${if (elig.ageOk) "✓" else "✗"}",
-                        color = if (elig.ageOk) EmeraldOk else AmberWarn,
-                    )
-                    Text(
-                        text = "• Owner Verification: ${if (uiState.isLiveApproved) "Approved" else "Required"}",
-                        color = if (uiState.isLiveApproved) EmeraldOk else TextMuted,
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.submitLiveAccessRequest()
-                        showLiveGateDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonPink, contentColor = Color.White),
-                ) {
-                    Text("Request Live Access", fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        showLiveGateDialog = false
-                        onOpenLive()
-                    }) {
-                        Text("Watch Live", color = NeonCyan)
-                    }
-                    TextButton(onClick = { showLiveGateDialog = false }) {
-                        Text("Close", color = TextMuted)
-                    }
-                }
-            },
-        )
-    }
 
     val delTarget = pendingDeleteVideo
     if (delTarget != null) {
