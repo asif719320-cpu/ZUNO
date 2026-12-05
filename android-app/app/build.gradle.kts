@@ -15,6 +15,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        buildConfigField("String", "ZUNO_API_BASE_URL", "\"https://zuno-lac.vercel.app\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -96,6 +97,10 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     implementation(libs.coil.compose)
+
+    // Real-time LIVE rooms and Jetpack Compose video rendering.
+    implementation("io.livekit:livekit-android:2.31.0")
+    implementation("io.livekit:livekit-android-compose-components:2.4.2")
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling)
