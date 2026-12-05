@@ -328,7 +328,7 @@ object ZunoCatalog {
     const val CREATOR_PKR_PER_COIN = 0.70 // Rs. 0.70 creator share
     const val MIN_WITHDRAWAL_PKR = 500.0
     const val REVIEW_WITHDRAWAL_THRESHOLD_PKR = 5000.0
-    const val LIVE_MIN_FOLLOWERS = 30000L
+    const val LIVE_MIN_FOLLOWERS = 1000L
     const val LIVE_MIN_AGE_DAYS = 30
     const val DEFAULT_OWNER_RECEIVING_ACCOUNT = "03001234567"
 
