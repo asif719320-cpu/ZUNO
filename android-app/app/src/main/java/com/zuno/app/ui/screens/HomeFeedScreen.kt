@@ -665,19 +665,24 @@ fun HomeFeedScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                color = NeonPink,
-                shape = RoundedCornerShape(50),
+            Column(
                 modifier = Modifier
                     .clickable(onClick = onOpenLive)
-                    .padding(vertical = 1.dp),
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
+                Icon(
+                    imageVector = Icons.Filled.LiveTv,
+                    contentDescription = "Open ZUNO LIVE",
+                    tint = Color.White,
+                    modifier = Modifier.size(27.dp),
+                )
                 Text(
                     "LIVE",
                     color = Color.White,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                 )
             }
 
