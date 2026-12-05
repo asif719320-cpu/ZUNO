@@ -166,7 +166,7 @@ fun LiveScreen(
             isOwner = isPrivilegedLiveUser,
         )
     }
-    val canHostLive = elig.eligible
+    val canHostLive = isPrivilegedLiveUser || uiState.isLiveApproved
     LaunchedEffect(canHostLive) { if (canHostLive) mode = "host" }
     val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
 
@@ -233,7 +233,7 @@ fun LiveScreen(
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.clickable {
                         if (!canHostLive) {
-                            viewModel.postMessage("Live hosting requires at least 30,000 followers and an account age of 30 days.")
+                            viewModel.postMessage("LIVE requires 1,000 followers and a 30-day-old account, then Owner/Admin approval.")
                             return@clickable
                         }
                         if (hasCameraPerm || liveFormat == "voice") {
@@ -303,7 +303,7 @@ fun LiveScreen(
                     )
                     Text(
                         text = if (!canHostLive) {
-                            "Host eligibility: ${elig.followersCount}/30000 followers • ${elig.accountAgeDays}/30 days"
+                            "Eligibility: ${elig.followersCount}/1000 followers • ${elig.accountAgeDays}/30 days"
                         } else {
                             streamTitle
                         },
@@ -312,11 +312,21 @@ fun LiveScreen(
                     )
                     if (!canHostLive && mode == "watch") {
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            "To start your own LIVE, you need at least 30,000 followers and an account that is 30 days old.",
-                            color = AmberWarn,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                        when (myLiveRequest?.status) {
+                            "pending" -> Text("LIVE request sent • Waiting for Owner/Admin approval", color = AmberWarn, style = MaterialTheme.typography.labelSmall)
+                            "rejected" -> {
+                                Text("LIVE request was rejected. You may request again.", color = RoseAlert, style = MaterialTheme.typography.labelSmall)
+                                OutlinedButton(onClick = viewModel::submitLiveAccessRequest, enabled = elig.eligible, border = BorderStroke(1.dp, NeonCyan)) {
+                                    Text("Request LIVE Again", color = NeonCyan, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            else -> {
+                                Text("To request LIVE, you need at least 1,000 followers and an account that is 30 days old. Owner/Admin approval is also required.", color = AmberWarn, style = MaterialTheme.typography.labelSmall)
+                                OutlinedButton(onClick = viewModel::submitLiveAccessRequest, enabled = elig.eligible, border = BorderStroke(1.dp, NeonCyan)) {
+                                    Text("Request LIVE Access", color = NeonCyan, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                 }
             }
