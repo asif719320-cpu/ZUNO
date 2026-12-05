@@ -13,8 +13,9 @@ android {
         applicationId = "com.zuno.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        val zunoVersionCode = providers.gradleProperty("zunoVersionCode").orElse("1").get().toInt()
+        versionCode = zunoVersionCode
+        versionName = "1.0.$zunoVersionCode"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
