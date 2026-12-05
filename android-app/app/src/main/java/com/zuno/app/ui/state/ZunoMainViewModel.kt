@@ -1037,10 +1037,10 @@ class ZunoMainViewModel(
         val elig = ZunoDomainRules.checkLiveEligibility(
             followersCount = maxOf(me.followersCount, uiState.value.followerUids.size.toLong()),
             createdAtMs = me.createdAtMs,
-            isOwner = uiState.value.isOwner,
+            isOwner = uiState.value.isOwner || me.role == UserRole.ADMIN || me.role == UserRole.OWNER,
         )
         if (!elig.eligible) {
-            _statusMessage.value = "Live requires 1,000+ followers and a 30+ day old account (current: ${elig.followersCount} followers, ${elig.accountAgeDays} days)."
+            _statusMessage.value = "Live requires 30,000+ followers and a 30+ day old account (current: ${elig.followersCount} followers, ${elig.accountAgeDays} days)."
             return
         }
         val existing = _localState.value.liveRequests.firstOrNull { it.userUid == me.uid && it.status == "pending" }
