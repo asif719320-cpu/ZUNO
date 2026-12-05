@@ -119,12 +119,12 @@ class ZunoCoreLogicTest {
     }
 
     @Test
-    fun liveEligibilityRequiresFollowersAndAccountAgeOrOwner() {
+    fun liveEligibilityRequiresThirtyThousandFollowersAndAccountAgeOrPrivilegedUser() {
         val thirtyTwoDaysAgo = System.currentTimeMillis() - (32L * 24L * 60L * 60L * 1000L)
         val fiveDaysAgo = System.currentTimeMillis() - (5L * 24L * 60L * 60L * 1000L)
-        assertTrue(ZunoDomainRules.checkLiveEligibility(1200L, thirtyTwoDaysAgo, isOwner = false).eligible)
-        assertFalse(ZunoDomainRules.checkLiveEligibility(500L, thirtyTwoDaysAgo, isOwner = false).eligible)
-        assertFalse(ZunoDomainRules.checkLiveEligibility(1500L, fiveDaysAgo, isOwner = false).eligible)
+        assertTrue(ZunoDomainRules.checkLiveEligibility(30000L, thirtyTwoDaysAgo, isOwner = false).eligible)
+        assertFalse(ZunoDomainRules.checkLiveEligibility(29999L, thirtyTwoDaysAgo, isOwner = false).eligible)
+        assertFalse(ZunoDomainRules.checkLiveEligibility(30000L, fiveDaysAgo, isOwner = false).eligible)
         assertTrue(ZunoDomainRules.checkLiveEligibility(0L, fiveDaysAgo, isOwner = true).eligible)
     }
 
