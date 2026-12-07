@@ -44,6 +44,8 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+        // Work around the ART VerifyError seen in the generated LiveScreen composable bytecode.
+        freeCompilerArgs += "-Xno-optimize"
     }
 
     buildFeatures {
