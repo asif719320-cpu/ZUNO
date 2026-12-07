@@ -693,7 +693,11 @@ fun HomeFeedScreen(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 listOf(FeedFilterTab.FOR_YOU, FeedFilterTab.FOLLOWING).forEach { tab ->
                     val selected = uiState.selectedFeedTab == tab
                     Column(
