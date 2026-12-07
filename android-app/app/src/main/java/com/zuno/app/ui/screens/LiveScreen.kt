@@ -57,6 +57,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -102,6 +103,7 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 @Composable
+@NonRestartableComposable
 fun LiveScreen(
     uiState: ZunoUiState,
     viewModel: ZunoMainViewModel,
