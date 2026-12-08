@@ -1,0 +1,40 @@
+// Merge these match blocks into the rules for ZUNO's NAMED database:
+// ai-studio-zuno-91f484ff-15c7-4e46-996a-2f7ed8b6929d
+// Do not replace the existing application rules with this snippet.
+
+match /liveSessions/{roomName} {
+  allow read: if request.auth != null;
+
+  allow create: if request.auth != null
+    && request.auth.uid == request.resource.data.hostUid
+    && request.auth.token.liveHostAdultVerified == true
+    && request.resource.data.status == "live"
+    && request.resource.data.roomName == roomName;
+
+  allow update: if request.auth != null
+    && resource.data.hostUid == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "endedAtMs"])
+    && request.resource.data.status == "ended";
+
+  allow delete: if false;
+
+  match /messages/{messageId} {
+    allow read: if request.auth != null;
+    allow create: if request.auth != null
+      && request.resource.data.senderUid == request.auth.uid
+      && request.resource.data.text is string
+      && request.resource.data.text.size() <= 200
+      && request.resource.data.timestampMs is int
+      && request.resource.data.isGift is bool;
+    allow update, delete: if false;
+  }
+}
+
+match /liveReports/{reportId} {
+  allow create: if request.auth != null
+    && request.resource.data.reporterUid == request.auth.uid
+    && request.resource.data.targetUid is string
+    && request.resource.data.reason is string
+    && request.resource.data.reason.size() <= 300;
+  allow read, update, delete: if false;
+}
