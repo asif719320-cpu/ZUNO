@@ -729,5 +729,82 @@ service cloud.firestore {
           (existing().authorUid == request.auth.uid || isAdmin());
       }
     }
+
+    // ZUNO LIVE sessions. Hosting requires a trusted server-assigned adult verification claim.
+    match /liveSessions/{roomName} {
+      allow get, list: if isVerifiedUser();
+
+      allow create: if isVerifiedUser()
+        && request.auth.token.liveHostAdultVerified == true
+        && incoming().keys().hasAll([
+          'roomName', 'hostUid', 'hostName', 'hostZunoId', 'title', 'status', 'startedAtMs'
+        ])
+        && incoming().keys().hasOnly([
+          'roomName', 'hostUid', 'hostName', 'hostZunoId', 'title', 'status', 'startedAtMs'
+        ])
+        && incoming().roomName == roomName
+        && incoming().hostUid == request.auth.uid
+        && incoming().hostName is string
+        && incoming().hostName.size() <= 80
+        && incoming().hostZunoId is string
+        && incoming().hostZunoId.size() <= 16
+        && incoming().title is string
+        && incoming().title.size() >= 1
+        && incoming().title.size() <= 120
+        && incoming().status == 'live'
+        && incoming().startedAtMs is int;
+
+      allow update: if isVerifiedUser()
+        && existing().hostUid == request.auth.uid
+        && request.auth.token.liveHostAdultVerified == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'endedAtMs'])
+        && incoming().status == 'ended'
+        && incoming().endedAtMs is int;
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if isVerifiedUser();
+        allow create: if isVerifiedUser()
+          && incoming().keys().hasAll([
+            'senderUid', 'senderName', 'text', 'isGift', 'timestampMs'
+          ])
+          && incoming().keys().hasOnly([
+            'senderUid', 'senderName', 'text', 'isGift', 'timestampMs'
+          ])
+          && incoming().senderUid == request.auth.uid
+          && incoming().senderName is string
+          && incoming().senderName.size() <= 80
+          && incoming().text is string
+          && incoming().text.size() >= 1
+          && incoming().text.size() <= 200
+          && incoming().isGift is bool
+          && incoming().timestampMs is int;
+        allow update, delete: if false;
+      }
+    }
+
+    match /liveReports/{reportId} {
+      allow create: if isVerifiedUser()
+        && incoming().keys().hasAll([
+          'reporterUid', 'targetUid', 'targetName', 'reason', 'roomName', 'createdAtMs'
+        ])
+        && incoming().keys().hasOnly([
+          'reporterUid', 'targetUid', 'targetName', 'reason', 'roomName', 'createdAtMs'
+        ])
+        && incoming().reporterUid == request.auth.uid
+        && incoming().targetUid is string
+        && incoming().targetUid.size() <= 128
+        && incoming().targetName is string
+        && incoming().targetName.size() <= 80
+        && incoming().reason is string
+        && incoming().reason.size() >= 1
+        && incoming().reason.size() <= 300
+        && incoming().roomName is string
+        && incoming().roomName.size() <= 100
+        && incoming().createdAtMs is int;
+      allow read, update, delete: if false;
+    }
+
   }
 }
