@@ -4,15 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.Preview
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.PreviewView
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,40 +21,33 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LiveTv
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,112 +55,258 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.firebase.FirebaseApp
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.zuno.app.core.firebase.ZunoFirebaseConfig
+import com.zuno.app.core.live.LiveKitTokenClient
 import com.zuno.app.core.model.LiveChatMessage
 import com.zuno.app.core.model.VirtualGiftItem
-import com.zuno.app.core.model.UserRole
-import com.zuno.app.core.model.ZunoDomainRules
 import com.zuno.app.core.safety.ModerationPolicyMode
 import com.zuno.app.core.safety.ZunoSafetyModeration
-import com.zuno.app.core.theme.AmberWarn
 import com.zuno.app.core.theme.BorderSlate
 import com.zuno.app.core.theme.CardSurface
 import com.zuno.app.core.theme.ElevatedNavy
-import com.zuno.app.core.theme.EmeraldOk
 import com.zuno.app.core.theme.MidnightAbyss
 import com.zuno.app.core.theme.NeonCyan
 import com.zuno.app.core.theme.NeonPink
-import com.zuno.app.core.theme.RoseAlert
 import com.zuno.app.core.theme.TextMuted
 import com.zuno.app.core.theme.TextPrimary
-import com.zuno.app.core.theme.VioletAccent
-import com.zuno.app.ui.components.BuyCoinsDialog
 import com.zuno.app.ui.components.GiftPickerBottomSheet
 import com.zuno.app.ui.state.ZunoMainViewModel
 import com.zuno.app.ui.state.ZunoUiState
-import kotlinx.coroutines.delay
-import java.util.Locale
+import io.livekit.android.LiveKit
+import io.livekit.android.compose.ui.VideoTrackView
+import io.livekit.android.room.Room
+import io.livekit.android.room.participant.Participant
+import io.livekit.android.room.track.CameraPosition
+import io.livekit.android.room.track.LocalVideoTrack
+import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.VideoTrack
+import io.livekit.android.util.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.util.UUID
+
+private data class ZunoLiveSession(
+    val roomName: String,
+    val hostUid: String,
+    val hostName: String,
+    val hostZunoId: String,
+    val title: String,
+    val startedAtMs: Long,
+)
 
 @Composable
-@NonRestartableComposable
 fun LiveScreen(
     uiState: ZunoUiState,
     viewModel: ZunoMainViewModel,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val me = uiState.currentUser ?: return
-
-    var mode by remember { mutableStateOf("watch") }
-    var isLiveBroadcasting by remember { mutableStateOf(false) }
-    var useFrontCamera by remember { mutableStateOf(true) }
-    var micEnabled by remember { mutableStateOf(true) }
-    var camEnabled by remember { mutableStateOf(true) }
-    var streamTitle by remember { mutableStateOf("${me.displayName}'s ZUNO Live") }
-    var selectedTopic by remember { mutableStateOf("Music") }
-    var liveFormat by remember { mutableStateOf("video") } // video | voice
-    var selectedLiveMusic by remember { mutableStateOf("No music selected") }
-    var showMusicPicker by remember { mutableStateOf(false) }
-    var musicPickerMode by remember { mutableStateOf("background") } // background | stage
-    var stageMusicEnabled by remember { mutableStateOf(false) }
-    var viewersCount by remember { mutableIntStateOf(1) }
-    var heartCount by remember { mutableIntStateOf(0) }
-    var elapsedSec by remember { mutableIntStateOf(0) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val currentUser = uiState.currentUser ?: return
+    var firestore by remember { mutableStateOf<FirebaseFirestore?>(null) }
+    var sessions by remember { mutableStateOf<List<ZunoLiveSession>>(emptyList()) }
+    var activeRoom by remember { mutableStateOf<Room?>(null) }
+    var activeSession by remember { mutableStateOf<ZunoLiveSession?>(null) }
+    var activeIsHost by remember { mutableStateOf(false) }
+    var connectionStatus by remember { mutableStateOf("Ready") }
+    var errorText by remember { mutableStateOf<String?>(null) }
     var chatDraft by remember { mutableStateOf("") }
     var showGiftSheet by remember { mutableStateOf(false) }
-    var showBuyCoins by remember { mutableStateOf(false) }
-    var hasCameraPerm by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-        )
-    }
+    var cameraEnabled by remember { mutableStateOf(true) }
+    var microphoneEnabled by remember { mutableStateOf(true) }
+    var pendingHostStart by remember { mutableStateOf(false) }
+    val chat = remember(activeSession?.roomName) { mutableStateListOf<LiveChatMessage>() }
 
-    val liveChat = remember { mutableStateListOf<LiveChatMessage>() }
-
-    val permLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { res ->
-        hasCameraPerm = res[Manifest.permission.CAMERA] == true
-        if (hasCameraPerm) {
-            mode = "host"
-        } else {
-            viewModel.postMessage("Camera & mic permissions are needed to go live.")
+    LaunchedEffect(Unit) {
+        firestore = runCatching {
+            FirebaseFirestore.getInstance(
+                FirebaseApp.getInstance(),
+                ZunoFirebaseConfig.FIRESTORE_DATABASE_ID
+            )
+        }.getOrNull()
+        if (firestore == null) {
+            errorText = "ZUNO Firebase connection is not available."
         }
     }
 
-    LaunchedEffect(isLiveBroadcasting) {
-        if (isLiveBroadcasting) {
-            elapsedSec = 0
-            while (isLiveBroadcasting) {
-                delay(1000L)
-                elapsedSec++
+    DisposableEffect(firestore) {
+        val db = firestore ?: return@DisposableEffect onDispose { }
+        val registration = db.collection("liveSessions")
+            .whereEqualTo("status", "live")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    errorText = "Could not load LIVE sessions. Check Firestore rules."
+                    return@addSnapshotListener
+                }
+                sessions = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    val hostUid = doc.getString("hostUid") ?: return@mapNotNull null
+                    val roomName = doc.getString("roomName") ?: doc.id
+                    ZunoLiveSession(
+                        roomName = roomName,
+                        hostUid = hostUid,
+                        hostName = doc.getString("hostName") ?: "ZUNO Creator",
+                        hostZunoId = doc.getString("hostZunoId") ?: "",
+                        title = doc.getString("title") ?: "Live now",
+                        startedAtMs = doc.getLong("startedAtMs") ?: 0L,
+                    )
+                }.sortedByDescending { it.startedAtMs }
+            }
+        onDispose { registration.remove() }
+    }
+
+    DisposableEffect(activeSession?.roomName, firestore) {
+        val db = firestore
+        val roomName = activeSession?.roomName
+        if (db == null || roomName == null) return@DisposableEffect onDispose { }
+        val registration = db.collection("liveSessions")
+            .document(roomName)
+            .collection("messages")
+            .orderBy("timestampMs", Query.Direction.ASCENDING)
+            .limit(100)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val next = snapshot?.documents.orEmpty().mapNotNull { doc ->
+                    val text = doc.getString("text") ?: return@mapNotNull null
+                    LiveChatMessage(
+                        id = doc.id,
+                        senderName = doc.getString("senderName") ?: "ZUNO User",
+                        text = text,
+                        isGift = doc.getBoolean("isGift") ?: false,
+                        timestampMs = doc.getLong("timestampMs") ?: 0L,
+                    )
+                }
+                chat.clear()
+                chat.addAll(next)
+            }
+        onDispose { registration.remove() }
+    }
+
+    fun disconnectRoom() {
+        val oldRoom = activeRoom
+        activeRoom = null
+        if (oldRoom != null) scope.launch { runCatching { oldRoom.disconnect() } }
+    }
+
+    suspend fun startHostSession() {
+        val db = firestore ?: throw IllegalStateException("Firebase is still connecting.")
+        if (!uiState.isLiveApproved) {
+            viewModel.submitLiveAccessRequest()
+            throw IllegalStateException("First request LIVE access from the ZUNO owner.")
+        }
+        connectionStatus = "Verifying host access…"
+        val roomName = "zuno_${UUID.randomUUID().toString().replace("-", "")}"
+        // The server independently requires the trusted adult-verification claim.
+        val credentials = LiveKitTokenClient.request("host", roomName)
+        connectionStatus = "Connecting camera and microphone…"
+        val room = LiveKit.create(appContext = context.applicationContext)
+        try {
+            room.connect(credentials.serverUrl, credentials.participantToken)
+            room.localParticipant.setMicrophoneEnabled(true)
+            room.localParticipant.setCameraEnabled(true)
+            db.collection("liveSessions").document(roomName).set(
+                mapOf(
+                    "roomName" to roomName,
+                    "hostUid" to currentUser.uid,
+                    "hostName" to currentUser.displayName,
+                    "hostZunoId" to currentUser.zunoId,
+                    "title" to "ZUNO LIVE",
+                    "status" to "live",
+                    "startedAtMs" to System.currentTimeMillis(),
+                )
+            ).await()
+            activeRoom = room
+            activeSession = ZunoLiveSession(
+                roomName = roomName,
+                hostUid = currentUser.uid,
+                hostName = currentUser.displayName,
+                hostZunoId = currentUser.zunoId,
+                title = "ZUNO LIVE",
+                startedAtMs = System.currentTimeMillis(),
+            )
+            activeIsHost = true
+            cameraEnabled = true
+            microphoneEnabled = true
+            connectionStatus = "LIVE"
+            errorText = null
+        } catch (error: Throwable) {
+            runCatching { room.disconnect() }
+            throw error
+        }
+    }
+
+    suspend fun joinLiveSession(session: ZunoLiveSession) {
+        connectionStatus = "Joining LIVE…"
+        val credentials = LiveKitTokenClient.request("viewer", session.roomName)
+        val room = LiveKit.create(appContext = context.applicationContext)
+        try {
+            room.connect(credentials.serverUrl, credentials.participantToken)
+            room.localParticipant.setMicrophoneEnabled(false)
+            room.localParticipant.setCameraEnabled(false)
+            activeRoom = room
+            activeSession = session
+            activeIsHost = false
+            connectionStatus = "Connected"
+            errorText = null
+        } catch (error: Throwable) {
+            runCatching { room.disconnect() }
+            throw error
+        }
+    }
+
+    fun endLiveSession() {
+        val session = activeSession
+        val db = firestore
+        if (activeIsHost && session != null && db != null) {
+            scope.launch {
+                runCatching {
+                    db.collection("liveSessions").document(session.roomName)
+                        .update(
+                            mapOf(
+                                "status" to "ended",
+                                "endedAtMs" to System.currentTimeMillis(),
+                            )
+                        ).await()
+                }
             }
         }
+        disconnectRoom()
+        activeSession = null
+        activeIsHost = false
+        connectionStatus = "Ready"
+        chat.clear()
     }
 
-    val isPrivilegedLiveUser = uiState.isOwner || me.role == UserRole.ADMIN || me.role == UserRole.OWNER
-    val elig = remember(me, uiState.followerUids.size, isPrivilegedLiveUser) {
-        ZunoDomainRules.checkLiveEligibility(
-            followersCount = maxOf(me.followersCount, uiState.followerUids.size.toLong()),
-            createdAtMs = me.createdAtMs,
-            isOwner = isPrivilegedLiveUser,
-        )
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.CAMERA] == true &&
+            grants[Manifest.permission.RECORD_AUDIO] == true
+        if (granted && pendingHostStart) {
+            pendingHostStart = false
+            scope.launch {
+                runCatching { startHostSession() }
+                    .onFailure { errorText = it.message ?: "Could not start LIVE." }
+            }
+        } else if (pendingHostStart) {
+            pendingHostStart = false
+            errorText = "Camera and microphone permission are required for LIVE hosting."
+        }
     }
-    val canHostLive = isPrivilegedLiveUser || uiState.isLiveApproved
-    val myLiveRequest = uiState.local.liveRequests.firstOrNull { it.userUid == me.uid }
 
-    val topSupporters = remember(uiState.local.giftSupporters, me.uid) {
-        uiState.local.giftSupporters
-            .filter { it.recipientUid == me.uid }
-            .take(5)
+    DisposableEffect(activeRoom) {
+        onDispose {
+            val oldRoom = activeRoom
+            if (oldRoom != null) scope.launch { runCatching { oldRoom.disconnect() } }
+        }
     }
 
     Column(
@@ -182,541 +314,380 @@ fun LiveScreen(
             .fillMaxSize()
             .background(MidnightAbyss)
             .statusBarsPadding()
-            .imePadding(),
+            .imePadding()
     ) {
-        // Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(ElevatedNavy)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
-                    isLiveBroadcasting = false
-                    onBack()
+                    if (activeRoom != null) endLiveSession() else onBack()
                 }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
                 }
                 Icon(Icons.Filled.LiveTv, contentDescription = null, tint = NeonPink)
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(Modifier.width(8.dp))
                 Column {
-                    Text("ZUNO Live", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = if (isLiveBroadcasting) {
-                            "LIVE ${String.format(Locale.US, "%02d:%02d", elapsedSec / 60, elapsedSec % 60)} • $viewersCount watching"
-                        } else {
-                            "Interactive Live Studio & Gifting"
-                        },
-                        color = if (isLiveBroadcasting) EmeraldOk else NeonCyan,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
+                    Text("ZUNO LIVE", color = TextPrimary, fontWeight = FontWeight.Bold)
+                    Text(connectionStatus, color = NeonCyan, style = MaterialTheme.typography.labelSmall)
                 }
             }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    color = if (liveFormat == "voice") VioletAccent else CardSurface,
-                    shape = RoundedCornerShape(20.dp),
-                    border = BorderStroke(1.dp, if (liveFormat == "voice") NeonCyan else BorderSlate),
-                    modifier = Modifier.clickable { liveFormat = "voice"; camEnabled = false },
-                ) {
-                    Row(modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Mic, contentDescription = null, tint = if (liveFormat == "voice") NeonCyan else TextPrimary, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text("Voice", color = TextPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Surface(
-                    color = if (mode == "host") NeonPink else RoseAlert,
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.clickable {
-                        if (!canHostLive) {
-                            viewModel.postMessage("LIVE requires 1,000 followers and a 30-day-old account, then Owner/Admin approval.")
-                            return@clickable
-                        }
-                        if (hasCameraPerm || liveFormat == "voice") {
-                            mode = "host"
-                        } else {
-                            permLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
-                        }
-                    },
-                ) {
-                    Row(modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.LiveTv, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text("Go LIVE", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                    }
+            if (activeRoom != null) {
+                Surface(color = NeonPink, shape = RoundedCornerShape(8.dp)) {
+                    Text("LIVE", color = Color.White, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
                 }
             }
         }
 
-        // Video Stage / CameraX Preview
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .padding(12.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .border(1.5.dp, if (isLiveBroadcasting) NeonPink else BorderSlate, RoundedCornerShape(18.dp))
-                .background(CardSurface),
-        ) {
-            if (mode == "host" && liveFormat == "video" && camEnabled && hasCameraPerm) {
-                var previewView by remember { mutableStateOf<PreviewView?>(null) }
-                var activeCameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
-                AndroidView(
-                    factory = { viewContext ->
-                        PreviewView(viewContext).also { previewView = it }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    update = { view ->
-                        previewView = view
-                    },
-                )
-                DisposableEffect(useFrontCamera, camEnabled, previewView) {
-                    val targetPreview = previewView
-                    if (targetPreview != null) {
-                        runCatching {
-                            val providerFuture = ProcessCameraProvider.getInstance(context)
-                            val executor = ContextCompat.getMainExecutor(context)
-                            providerFuture.addListener({
-                                runCatching {
-                                    val cameraProvider = providerFuture.get()
-                                    activeCameraProvider = cameraProvider
-                                    val preview = Preview.Builder().build().apply {
-                                        surfaceProvider = targetPreview.surfaceProvider
-                                    }
-                                    val selector = if (useFrontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
-                                    cameraProvider.unbindAll()
-                                    cameraProvider.bindToLifecycle(lifecycleOwner, selector, preview)
-                                }
-                            }, executor)
-                        }
-                    }
-                    onDispose {
-                        runCatching { activeCameraProvider?.unbindAll() }
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Brush.linearGradient(listOf(MidnightAbyss, ElevatedNavy, CardSurface)))
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(Icons.Filled.LiveTv, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(42.dp))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = if (mode == "host") "Camera Preview Ready ($selectedTopic)" else "ZUNO Live Stage ($selectedTopic)",
-                        color = TextPrimary,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = if (!canHostLive) {
-                            "Eligibility: ${elig.followersCount}/1000 followers • ${elig.accountAgeDays}/30 days"
-                        } else {
-                            streamTitle
-                        },
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    if (!canHostLive && mode == "watch") {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        when (myLiveRequest?.status) {
-                            "pending" -> Text("LIVE request sent • Waiting for Owner/Admin approval", color = AmberWarn, style = MaterialTheme.typography.labelSmall)
-                            "rejected" -> {
-                                Text("LIVE request was rejected. You may request again.", color = RoseAlert, style = MaterialTheme.typography.labelSmall)
-                                OutlinedButton(onClick = viewModel::submitLiveAccessRequest, enabled = elig.eligible, border = BorderStroke(1.dp, NeonCyan)) {
-                                    Text("Request LIVE Again", color = NeonCyan, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            else -> {
-                                Text("To request LIVE, you need at least 1,000 followers and an account that is 30 days old. Owner/Admin approval is also required.", color = AmberWarn, style = MaterialTheme.typography.labelSmall)
-                                OutlinedButton(onClick = viewModel::submitLiveAccessRequest, enabled = elig.eligible, border = BorderStroke(1.dp, NeonCyan)) {
-                                    Text("Request LIVE Access", color = NeonCyan, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Top stage badges
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    color = if (isLiveBroadcasting) RoseAlert else MidnightAbyss.copy(alpha = 0.72f),
-                    shape = RoundedCornerShape(8.dp),
-                ) {
-                    Text(
-                        text = if (isLiveBroadcasting) "● LIVE" else selectedTopic,
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Surface(color = MidnightAbyss.copy(alpha = 0.72f), shape = RoundedCornerShape(8.dp)) {
-                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Visibility, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("$viewersCount", color = TextPrimary, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    Surface(
-                        color = MidnightAbyss.copy(alpha = 0.72f),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.clickable { heartCount++ },
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Favorite, contentDescription = null, tint = NeonPink, modifier = Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("$heartCount", color = TextPrimary, style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-
-            if (mode == "host") {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        IconButton(
-                            onClick = { useFrontCamera = !useFrontCamera },
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(MidnightAbyss.copy(alpha = 0.7f)),
-                        ) {
-                            Icon(Icons.Filled.Cameraswitch, contentDescription = "Flip", tint = NeonCyan)
-                        }
-                        IconButton(
-                            onClick = { camEnabled = !camEnabled; liveFormat = "video" },
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(MidnightAbyss.copy(alpha = 0.7f)),
-                        ) {
-                            Icon(if (camEnabled) Icons.Filled.Videocam else Icons.Filled.VideocamOff, contentDescription = "Cam", tint = TextPrimary)
-                        }
-                        IconButton(
-                            onClick = { micEnabled = !micEnabled },
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(MidnightAbyss.copy(alpha = 0.7f)),
-                        ) {
-                            Icon(if (micEnabled) Icons.Filled.Mic else Icons.Filled.MicOff, contentDescription = "Mic", tint = TextPrimary)
-                        }
-                    }
-
-                    Button(
-                        onClick = {
-                            // Never show a fake LIVE state: this Android build has no
-                            // configured LiveKit room connection yet.
-                            isLiveBroadcasting = false
-                            viewModel.postMessage(
-                                "LIVE is not ready: the secure LiveKit server connection is not configured. " +
-                                    "Add LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET to the server environment, " +
-                                    "then connect the authenticated room-token API before starting a broadcast."
-                            )
-                        },
-                        enabled = !isLiveBroadcasting,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = RoseAlert,
-                            contentColor = Color.White,
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text("LIVE server setup required", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        // TikTok-inspired LIVE audio setup controls
-        if (mode == "host" && !isLiveBroadcasting) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
-            ) {
-                Text("LIVE setup", color = TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-                    Surface(
-                        color = CardSurface, shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, BorderSlate),
-                        modifier = Modifier.weight(1f).clickable { musicPickerMode = "background"; showMusicPicker = true },
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Icon(Icons.Filled.MusicNote, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.height(6.dp))
-                            Text("Add Music", color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                            Text(selectedLiveMusic, color = TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                        }
-                    }
-                    Surface(
-                        color = CardSurface, shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, if (stageMusicEnabled) NeonPink else BorderSlate),
-                        modifier = Modifier.weight(1f).clickable {
-                            if (stageMusicEnabled) stageMusicEnabled = false
-                            else { musicPickerMode = "stage"; showMusicPicker = true }
-                        },
-                    ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Icon(Icons.Filled.Headphones, contentDescription = null, tint = NeonPink, modifier = Modifier.size(22.dp))
-                            Spacer(Modifier.height(6.dp))
-                            Text("Stage Music", color = TextPrimary, fontWeight = FontWeight.SemiBold)
-                            Text(if (stageMusicEnabled) "Selected: $selectedLiveMusic" else "Add stage audio", color = TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
-                        }
-                    }
-                }
-            }
-            Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-                OutlinedTextField(
-                    value = streamTitle,
-                    onValueChange = { if (it.length <= 80) streamTitle = it },
-                    label = { Text("Live Stream Title") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderSlate, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf("Music", "Nightlife", "Design", "Street").forEach { topic ->
-                        val active = selectedTopic == topic
-                        Surface(
-                            color = if (active) NeonCyan else CardSurface,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.clickable { selectedTopic = topic },
-                        ) {
-                            Text(
-                                text = topic,
-                                color = if (active) MidnightAbyss else TextPrimary,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        if (topSupporters.isNotEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                topSupporters.forEach { sup ->
-                    Surface(
-                        color = AmberWarn.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, AmberWarn.copy(alpha = 0.4f)),
-                    ) {
-                        Text(
-                            text = "👑 ${sup.supporterName} • ${sup.totalCoins}c",
-                            color = AmberWarn,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        // Live Chat List
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (liveChat.isEmpty()) {
-                item {
-                    Text(
-                        text = "Live comments and virtual gifts appear here in real time.",
-                        color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
-                }
-            } else {
-                items(liveChat, key = { it.id }) { msg ->
-                    Surface(
-                        color = if (msg.isGift) NeonPink.copy(alpha = 0.18f) else CardSurface,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text("${msg.senderName}: ", color = NeonCyan, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                            Text(msg.text, color = TextPrimary, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Live Gift Burst Banner
-        val burst = uiState.lastGiftBurst
-        if (burst != null) {
-            Surface(
-                color = VioletAccent.copy(alpha = 0.9f),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                    .clickable { viewModel.clearGiftBurst() },
-            ) {
+        if (activeRoom == null || activeSession == null) {
+            Column(Modifier.weight(1f).fillMaxWidth().padding(14.dp)) {
+                Text("Go LIVE", color = TextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "${burst.emoji} ${burst.senderName} sent ${burst.giftName} x${burst.combo} (${burst.totalCoins} Coins)!",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(10.dp),
+                    "Real-time video rooms with live comments, gifts and creator controls.",
+                    color = TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
                 )
-            }
-        }
-
-        // Chat & Gift Input Row
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(ElevatedNavy)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = chatDraft,
-                onValueChange = { if (it.length <= 200) chatDraft = it },
-                placeholder = { Text("Say something nice...", color = TextMuted) },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonCyan, unfocusedBorderColor = BorderSlate, focusedTextColor = TextPrimary, unfocusedTextColor = TextPrimary),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = { showGiftSheet = true },
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(NeonPink),
-            ) {
-                Icon(Icons.Filled.CardGiftcard, contentDescription = "Send Gift", tint = Color.White)
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            IconButton(
-                onClick = {
-                    val check = ZunoSafetyModeration.moderateChatMessage(chatDraft, ModerationPolicyMode.AUTO_MASK)
-                    if (!check.allowed) {
-                        viewModel.postMessage(check.reason ?: "Message blocked by ZUNO Safety.")
-                        return@IconButton
-                    }
-                    liveChat.add(
-                        LiveChatMessage(
-                            id = "lc_${System.currentTimeMillis()}",
-                            senderName = me.displayName,
-                            text = check.sanitizedText,
-                        )
-                    )
-                    chatDraft = ""
-                },
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(NeonCyan),
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send", tint = MidnightAbyss)
-            }
-        }
-    }
-
-    if (showMusicPicker) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showMusicPicker = false },
-            containerColor = ElevatedNavy,
-            title = { Text(if (musicPickerMode == "stage") "Stage Music" else "Add Music", color = TextPrimary, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Choose a music label for this LIVE setup. Audio playback is not connected yet.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                    listOf("No music selected", "Chill Vibes", "Acoustic Mood", "Upbeat Energy", "Ambient Stage").forEach { track ->
-                        Surface(
-                            color = if (selectedLiveMusic == track) VioletAccent else CardSurface,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                selectedLiveMusic = track
-                                if (musicPickerMode == "stage") stageMusicEnabled = track != "No music selected"
-                                showMusicPicker = false
-                            },
-                        ) {
-                            Text(track, color = TextPrimary, modifier = Modifier.padding(12.dp), fontWeight = if (selectedLiveMusic == track) FontWeight.Bold else FontWeight.Normal)
+                Button(
+                    onClick = {
+                        if (!uiState.isLiveApproved) {
+                            viewModel.submitLiveAccessRequest()
+                            errorText = "LIVE hosting needs owner approval and separate adult verification."
+                        } else {
+                            val cameraOk = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                            val micOk = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                            if (cameraOk && micOk) {
+                                scope.launch {
+                                    runCatching { startHostSession() }
+                                        .onFailure { errorText = it.message ?: "Could not start LIVE." }
+                                }
+                            } else {
+                                pendingHostStart = true
+                                permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonPink)
+                ) {
+                    Icon(Icons.Filled.Videocam, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Start a LIVE session")
+                }
+                Text(
+                    "Hosting is locked to adult-verified creators. Viewers can join approved public sessions.",
+                    color = TextMuted,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 18.dp)
+                )
+                Text("LIVE NOW", color = NeonCyan, fontWeight = FontWeight.Bold)
+                if (sessions.isEmpty()) {
+                    Text("No public LIVE sessions are active right now.", color = TextMuted, modifier = Modifier.padding(top = 12.dp))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(sessions.filterNot { uiState.local.blockedUids.contains(it.hostUid) }, key = { it.roomName }) { session ->
+                            Surface(
+                                color = CardSurface,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(session.title, color = TextPrimary, fontWeight = FontWeight.Bold)
+                                        Text(session.hostName, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                                        if (session.hostZunoId.isNotBlank()) {
+                                            Text("ZUNO ID: ${session.hostZunoId}", color = NeonCyan, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                    Button(
+                                        onClick = {
+                                            if (uiState.local.blockedUids.contains(session.hostUid)) {
+                                                errorText = "This creator is blocked in your ZUNO account."
+                                            } else {
+                                                scope.launch {
+                                                    runCatching { joinLiveSession(session) }
+                                                        .onFailure { errorText = it.message ?: "Could not join LIVE." }
+                                                }
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                                    ) {
+                                        Text("Watch", color = MidnightAbyss)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(onClick = { showMusicPicker = false }) {
-                    Text("Close", color = NeonCyan)
+            }
+        } else {
+            val room = activeRoom!!
+            val session = activeSession!!
+            val remoteParticipants by room::remoteParticipants.flow.collectAsState(initial = emptyMap())
+            val hostParticipant = if (activeIsHost) {
+                room.localParticipant
+            } else {
+                remoteParticipants.values.firstOrNull { it.identity?.value == session.hostUid }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.Black),
+                contentAlignment = Alignment.Center
+            ) {
+                if (hostParticipant != null) {
+                    LiveParticipantVideo(room, hostParticipant, Modifier.fillMaxSize())
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Filled.LiveTv, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(44.dp))
+                        Text("Waiting for the host video…", color = TextPrimary, modifier = Modifier.padding(top = 8.dp))
+                    }
                 }
-            },
-        )
+                Surface(
+                    color = Color(0xAA080D20),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.align(Alignment.TopStart).padding(10.dp)
+                ) {
+                    Text(
+                        if (activeIsHost) "YOU ARE LIVE" else "WATCHING LIVE",
+                        color = NeonPink,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+                Surface(
+                    color = Color(0xAA080D20),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+                ) {
+                    Text(
+                        "${remoteParticipants.size + 1} connected",
+                        color = TextPrimary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                    )
+                }
+            }
+
+            if (activeIsHost) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = {
+                        microphoneEnabled = !microphoneEnabled
+                        scope.launch { runCatching { room.localParticipant.setMicrophoneEnabled(microphoneEnabled) } }
+                    }) {
+                        Icon(if (microphoneEnabled) Icons.Filled.Mic else Icons.Filled.MicOff, contentDescription = "Toggle microphone", tint = NeonCyan)
+                    }
+                    IconButton(onClick = {
+                        cameraEnabled = !cameraEnabled
+                        scope.launch { runCatching { room.localParticipant.setCameraEnabled(cameraEnabled) } }
+                    }) {
+                        Icon(if (cameraEnabled) Icons.Filled.Videocam else Icons.Filled.VideocamOff, contentDescription = "Toggle camera", tint = NeonCyan)
+                    }
+                    IconButton(onClick = {
+                        val localTrack = room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
+                        val next = when (localTrack?.options?.position) {
+                            CameraPosition.FRONT -> CameraPosition.BACK
+                            CameraPosition.BACK -> CameraPosition.FRONT
+                            else -> null
+                        }
+                        if (localTrack != null && next != null) localTrack.switchCamera(position = next)
+                    }) {
+                        Icon(Icons.Filled.Cameraswitch, contentDescription = "Switch camera", tint = NeonCyan)
+                    }
+                    Button(onClick = { endLiveSession() }, colors = ButtonDefaults.buttonColors(containerColor = NeonPink)) {
+                        Text("End LIVE")
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    IconButton(onClick = {
+                        viewModel.submitSafetyReport(session.hostUid, session.hostName, "live", "LIVE stream report")
+                        scope.launch {
+                            runCatching {
+                                firestore?.collection("liveReports")?.add(
+                                    mapOf(
+                                        "reporterUid" to currentUser.uid,
+                                        "targetUid" to session.hostUid,
+                                        "targetName" to session.hostName,
+                                        "reason" to "LIVE stream report",
+                                        "roomName" to session.roomName,
+                                        "createdAtMs" to System.currentTimeMillis(),
+                                    )
+                                )?.await()
+                            }
+                        }
+                        errorText = "Your report was submitted."
+                    }) {
+                        Icon(Icons.Filled.Report, contentDescription = "Report LIVE", tint = NeonPink)
+                    }
+                    IconButton(onClick = {
+                        viewModel.toggleBlockUser(session.hostUid, session.hostName)
+                        endLiveSession()
+                        errorText = "Creator blocked and LIVE closed."
+                    }) {
+                        Icon(Icons.Filled.Block, contentDescription = "Block creator", tint = NeonPink)
+                    }
+                    IconButton(onClick = { showGiftSheet = true }) {
+                        Icon(Icons.Filled.CardGiftcard, contentDescription = "Send gift", tint = NeonPink)
+                    }
+                }
+            }
+
+            LazyColumn(
+                modifier = Modifier.weight(0.8f).fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                items(chat, key = { it.id }) { message ->
+                    Surface(color = CardSurface, shape = RoundedCornerShape(9.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(9.dp)) {
+                            Text("${message.senderName}: ", color = if (message.isGift) NeonPink else NeonCyan, fontWeight = FontWeight.Bold)
+                            Text(message.text, color = TextPrimary)
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().background(ElevatedNavy).padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = chatDraft,
+                    onValueChange = { if (it.length <= 200) chatDraft = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    placeholder = { Text("Write a respectful comment", color = TextMuted) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = NeonCyan,
+                        unfocusedBorderColor = BorderSlate,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    )
+                )
+                IconButton(onClick = {
+                    val moderated = ZunoSafetyModeration.moderateChatMessage(chatDraft, ModerationPolicyMode.STRICT_BLOCK)
+                    if (!moderated.allowed) {
+                        errorText = moderated.reason ?: "Comment blocked by ZUNO Safety."
+                    } else {
+                        val clean = moderated.sanitizedText.trim()
+                        val db = firestore
+                        if (clean.isNotEmpty() && db != null) {
+                            scope.launch {
+                                runCatching {
+                                    db.collection("liveSessions").document(session.roomName)
+                                        .collection("messages")
+                                        .add(
+                                            mapOf(
+                                                "senderUid" to currentUser.uid,
+                                                "senderName" to currentUser.displayName,
+                                                "text" to clean,
+                                                "isGift" to false,
+                                                "timestampMs" to System.currentTimeMillis(),
+                                            )
+                                        ).await()
+                                }.onSuccess { chatDraft = "" }
+                                    .onFailure { errorText = "Comment could not be sent. Check connection." }
+                            }
+                        }
+                    }
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send comment", tint = NeonCyan)
+                }
+            }
+        }
+
+        if (errorText != null) {
+            Text(
+                errorText ?: "",
+                color = NeonPink,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
+            )
+        }
     }
 
-    if (showGiftSheet) {
+    if (showGiftSheet && activeSession != null) {
+        val session = activeSession!!
         GiftPickerBottomSheet(
-            recipientName = me.displayName,
+            recipientName = session.hostName,
             userCoins = uiState.effectiveCoins,
             isOwner = uiState.isOwner,
             onDismiss = { showGiftSheet = false },
             onOpenBuyCoins = {
                 showGiftSheet = false
-                showBuyCoins = true
+                viewModel.postMessage("Coin purchases need adult/guardian review. No payment is taken from the LIVE screen.")
             },
             onSendGift = { gift: VirtualGiftItem, combo: Int ->
-                if (viewModel.sendGift(gift, combo, me.uid, me.displayName)) {
-                    liveChat.add(
-                        LiveChatMessage(
-                            id = "lg_${System.currentTimeMillis()}",
-                            senderName = me.displayName,
-                            text = "sent ${gift.badgeEmoji} ${gift.name} x$combo (${gift.coins * combo} Coins)!",
-                            isGift = true,
-                        )
-                    )
+                if (viewModel.sendGift(gift, combo, session.hostUid, session.hostName)) {
+                    val db = firestore
+                    if (db != null) {
+                        scope.launch {
+                            runCatching {
+                                db.collection("liveSessions").document(session.roomName)
+                                    .collection("messages")
+                                    .add(
+                                        mapOf(
+                                            "senderUid" to currentUser.uid,
+                                            "senderName" to currentUser.displayName,
+                                            "text" to "sent ${gift.badgeEmoji} ${gift.name} x$combo",
+                                            "isGift" to true,
+                                            "timestampMs" to System.currentTimeMillis(),
+                                        )
+                                    ).await()
+                            }
+                        }
+                    }
                     showGiftSheet = false
                 }
-            },
+            }
         )
     }
+}
 
-    if (showBuyCoins) {
-        BuyCoinsDialog(
-            uiState = uiState,
-            onDismiss = { showBuyCoins = false },
-            onPurchaseCoins = viewModel::purchaseCoins,
+@Composable
+private fun LiveParticipantVideo(
+    room: Room,
+    participant: Participant,
+    modifier: Modifier = Modifier,
+) {
+    val videoTrackMap by participant::videoTrackPublications.flow.collectAsState(initial = emptyList())
+    val videoPublication = videoTrackMap
+        .filter { (publication) -> publication.subscribed }
+        .map { (publication) -> publication }
+        .firstOrNull { it.source == Track.Source.CAMERA }
+    val videoTrack = videoPublication?.track as? VideoTrack
+
+    if (videoTrack != null) {
+        VideoTrackView(
+            videoTrack = videoTrack,
+            passedRoom = room,
+            modifier = modifier,
+            mirror = room.localParticipant == participant
         )
+    } else {
+        Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
+            Text("Camera is off", color = TextMuted)
+        }
     }
 }
