@@ -16,6 +16,7 @@ android {
         val zunoVersionCode = providers.gradleProperty("zunoVersionCode").orElse("1").get().toInt()
         versionCode = zunoVersionCode
         versionName = "1.0.$zunoVersionCode"
+        buildConfigField("String", "ZUNO_API_BASE_URL", "\"https://zuno-lac.vercel.app\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -99,6 +100,10 @@ dependencies {
     implementation(libs.androidx.camera.view)
 
     implementation(libs.coil.compose)
+
+    // LiveKit WebRTC for Android LIVE publishing and viewing.
+    implementation("io.livekit:livekit-android:2.31.0")
+    implementation("io.livekit:livekit-android-compose-components:2.4.2")
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.ui.tooling)
