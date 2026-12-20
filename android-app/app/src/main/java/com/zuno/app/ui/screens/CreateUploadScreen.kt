@@ -324,6 +324,9 @@ fun CreateUploadScreen(
         activeRecording = pending.start(ContextCompat.getMainExecutor(context)) { event ->
             if (event is VideoRecordEvent.Finalize) {
                 isRecording = false
+                runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                flashOn = false
+                imageCapture?.flashMode = ImageCapture.FLASH_MODE_OFF
                 if (!event.hasError()) {
                     selectedUri = Uri.fromFile(outFile)
                     isVideo = true
@@ -807,6 +810,9 @@ fun CreateUploadScreen(
                             activeRecording?.stop()
                             activeRecording = null
                             isRecording = false
+                            runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                            flashOn = false
+                            imageCapture?.flashMode = ImageCapture.FLASH_MODE_OFF
                         } else if (timerSec > 0) {
                             countdownRemaining = timerSec
                         } else {
