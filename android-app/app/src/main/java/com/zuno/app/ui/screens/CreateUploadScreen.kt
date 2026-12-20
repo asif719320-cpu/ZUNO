@@ -387,7 +387,7 @@ fun CreateUploadScreen(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Camera • Filters • Music • Effects • Publish",
+                    text = when (step) { "studio" -> "1/3  Record"; "edit" -> "2/3  Edit video"; else -> "3/3  Add caption & post" },
                     style = MaterialTheme.typography.bodySmall,
                     color = NeonCyan,
                 )
@@ -405,7 +405,7 @@ fun CreateUploadScreen(
                     },
                 ) {
                     Text(
-                        text = if (step == "post") "← Edit" else "Next →",
+                        text = if (step == "edit") "Next →" else "← Edit",
                         color = NeonCyan,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge,
@@ -449,6 +449,7 @@ fun CreateUploadScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        if (step == "studio") {
         // Capture mode row (15s | 60s | 3m | Photo)
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -480,6 +481,9 @@ fun CreateUploadScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        }
+
+        if (step == "edit") {
         // Music Pill Bar
         Surface(
             color = CardSurface,
@@ -524,6 +528,8 @@ fun CreateUploadScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        }
+
         // Main Viewport: CameraX OR Media Preview OR Empty Studio
         val effectBorderColor = when (selectedEffect) {
             "Neon Edge" -> NeonCyan
@@ -532,7 +538,7 @@ fun CreateUploadScreen(
         }
         val tintColor = Color(selectedFilter.tintArgb)
 
-        if (isCameraOpen) {
+        if (step == "studio" && isCameraOpen) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -826,7 +832,7 @@ fun CreateUploadScreen(
                     )
                 }
             }
-        } else if (selectedUri != null) {
+        } else if (selectedUri != null && step != "studio") {
             val uri = selectedUri!!
             Box(
                 modifier = Modifier
