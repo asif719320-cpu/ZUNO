@@ -706,7 +706,7 @@ export function HomeScreen({
                 </button>
 
                 {/* Right-Side Action Column (Avatar+Follow, Heart, Comment, Share, Duet, Gift, Save) */}
-                <div className="absolute right-3 bottom-16 z-20 flex flex-col items-center gap-3.5">
+                <div className="absolute right-3 bottom-16 z-20 flex flex-col items-center gap-2.5">
                   <div className="relative mb-1">
                     <button
                       type="button"
@@ -748,16 +748,16 @@ export function HomeScreen({
                     type="button"
                     onClick={() => onToggleLike(item.id)}
                     aria-label={isLiked ? 'Unlike video' : 'Like video'}
-                    className="flex flex-col items-center gap-0.5 min-w-[44px] cursor-pointer group"
+                    className="flex flex-col items-center gap-0.5 min-w-[40px] cursor-pointer group"
                   >
                     <Heart
-                      className={`h-7 w-7 drop-shadow transition-transform group-active:scale-90 ${
+                      className={`h-6 w-6 drop-shadow transition-transform group-active:scale-90 ${
                         isLiked
                           ? 'fill-[#EC4899] text-[#EC4899]'
                           : 'fill-white/95 text-white'
                       }`}
                     />
-                    <span className="font-mono text-[11px] font-semibold text-white tabular-nums drop-shadow">
+                    <span className="font-mono text-[10px] font-semibold text-white tabular-nums drop-shadow">
                       {formatCompact(displayLikes)}
                     </span>
                   </button>
@@ -771,7 +771,7 @@ export function HomeScreen({
                     aria-label="Open comments"
                     className="flex flex-col items-center gap-0.5 min-w-[44px] cursor-pointer group"
                   >
-                    <MessageCircle className="h-7 w-7 fill-white/95 text-white drop-shadow transition-transform group-active:scale-90" />
+                    <MessageCircle className="h-6 w-6 fill-white/95 text-white drop-shadow transition-transform group-active:scale-90" />
                     <span className="font-mono text-[11px] font-semibold text-white tabular-nums drop-shadow">
                       {formatCompact(itemCommentsCount)}
                     </span>
@@ -783,7 +783,7 @@ export function HomeScreen({
                     aria-label="Share video"
                     className="flex flex-col items-center gap-0.5 min-w-[44px] cursor-pointer group"
                   >
-                    <Share2 className="h-6 w-6 text-white drop-shadow transition-transform group-active:scale-90" />
+                    <Share2 className="h-5 w-5 text-white drop-shadow transition-transform group-active:scale-90" />
                     <span className="font-mono text-[11px] font-semibold text-white tabular-nums drop-shadow">
                       {formatCompact(shareBonus[item.id] || 0)}
                     </span>
