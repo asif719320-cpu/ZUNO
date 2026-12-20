@@ -1634,18 +1634,6 @@ export function ProfileScreen({
                 <p className="text-xs text-slate-300">
                   Your account is queued for Owner inspection and approval.
                 </p>
-                {currentUserRole === 'owner' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLiveGateOpen(false);
-                      onOpenAdminPanel();
-                    }}
-                    className="w-full min-h-[40px] rounded-xl bg-[#00E5FF] text-xs font-bold text-[#05091A] cursor-pointer"
-                  >
-                    Open Owner Control
-                  </button>
-                )}
               </div>
             ) : liveStatus === 'rejected' ? (
               <div className="rounded-2xl bg-rose-500/10 border border-rose-400/40 p-4 space-y-2">
