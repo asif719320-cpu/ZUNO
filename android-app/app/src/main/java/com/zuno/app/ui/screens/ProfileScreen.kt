@@ -238,14 +238,6 @@ fun ProfileScreen(
                     showMenuDrawer = false
                     showActivityDialog = true
                 }
-                DrawerMenuRow(Icons.Filled.LiveTv, "ZUNO Live Studio", if (uiState.isLiveApproved) "Approved — Tap to Go Live" else "1,000+ followers & 30+ days") {
-                    showMenuDrawer = false
-                    if (uiState.isLiveApproved) {
-                        onOpenLive()
-                    } else {
-                        showLiveGateDialog = true
-                    }
-                }
                 DrawerMenuRow(Icons.Filled.Shield, "Privacy & Safety", "Account visibility, DM & captions") {
                     showMenuDrawer = false
                     showPrivacyDialog = true
