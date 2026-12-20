@@ -1021,6 +1021,7 @@ fun CreateUploadScreen(
             }
         }
 
+        if (step == "edit") {
         // 13 Camera Filters Strip + Intensity Slider
         if (showFilterPanel) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -1161,6 +1162,9 @@ fun CreateUploadScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        }
+
+        if (step == "post") {
         // Caption, Hashtags & Auto-Captions CC
         OutlinedTextField(
             value = caption,
@@ -1225,6 +1229,9 @@ fun CreateUploadScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
+        }
+
+        if (step == "post") {
         when (uploadState) {
             is UploadProgressState.Uploading -> {
                 LinearProgressIndicator(
@@ -1324,8 +1331,10 @@ fun CreateUploadScreen(
         }
     }
 
+        }
+
     // Music Library Modal Bottom Sheet (18 Royalty-Free Synth Tracks + Device Audio)
-    if (showMusicSheet) {
+    if (step == "edit" && showMusicSheet) {
         var musicQuery by remember { mutableStateOf("") }
         var musicCat by remember { mutableStateOf("All") }
 
