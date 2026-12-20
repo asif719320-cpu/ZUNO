@@ -651,22 +651,7 @@ fun HomeFeedScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    color = NeonPink.copy(alpha = 0.22f),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, NeonPink.copy(alpha = 0.65f)),
-                    modifier = Modifier.clickable(onClick = onOpenLive),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.LiveTv, contentDescription = "Live", tint = NeonPink, modifier = Modifier.size(13.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("LIVE", color = NeonPink, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    }
-                }
+
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
