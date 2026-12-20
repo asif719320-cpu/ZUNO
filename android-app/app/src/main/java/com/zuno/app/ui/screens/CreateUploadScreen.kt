@@ -206,6 +206,7 @@ fun CreateUploadScreen(
     var boundCamera by remember { mutableStateOf<Camera?>(null) }
 
     val maxModeSec = when (captureMode) {
+        "10s" -> 10
         "60s" -> 60
         "3m" -> 180
         else -> 15
@@ -458,7 +459,7 @@ fun CreateUploadScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("15s", "60s", "3m", "Photo").forEach { m ->
+            listOf("10s", "15s", "60s", "3m", "Photo").forEach { m ->
                 val active = captureMode == m
                 Surface(
                     color = if (active) NeonCyan else CardSurface,
