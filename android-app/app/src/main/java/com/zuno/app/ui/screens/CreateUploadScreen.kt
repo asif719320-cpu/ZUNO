@@ -163,7 +163,7 @@ fun CreateUploadScreen(
 
     // Studio state (parity with Web CreateScreen.tsx)
     var step by remember { mutableStateOf("studio") } // "studio" | "edit" | "post"
-    var captureMode by remember { mutableStateOf("15s") } // "15s" | "60s" | "3m" | "Photo"
+    var captureMode by remember { mutableStateOf("15s") } // "15s" | "60s" | "10m" | "Photo"
     var speedOption by remember { mutableStateOf("1x") } // "0.5x" | "1x" | "2x" | "3x"
     var timerSec by remember { mutableIntStateOf(0) } // 0, 3, 10
     var countdownRemaining by remember { mutableIntStateOf(0) }
@@ -207,7 +207,7 @@ fun CreateUploadScreen(
 
     val maxModeSec = when (captureMode) {
         "60s" -> 60
-        "3m" -> 180
+        "10m" -> 600
         else -> 15
     }
 
@@ -296,6 +296,9 @@ fun CreateUploadScreen(
                 ContextCompat.getMainExecutor(context),
                 object : ImageCapture.OnImageSavedCallback {
                     override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                        flashOn = false
+                        runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                        imgCap.flashMode = ImageCapture.FLASH_MODE_OFF
                         selectedUri = Uri.fromFile(outPhoto)
                         isVideo = false
                         isCameraOpen = false
@@ -303,6 +306,9 @@ fun CreateUploadScreen(
                     }
 
                     override fun onError(exception: ImageCaptureException) {
+                        flashOn = false
+                        runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                        imgCap.flashMode = ImageCapture.FLASH_MODE_OFF
                         onNotify(exception.localizedMessage ?: "Photo capture failed. Please retry.")
                     }
                 }
@@ -324,6 +330,10 @@ fun CreateUploadScreen(
         activeRecording = pending.start(ContextCompat.getMainExecutor(context)) { event ->
             if (event is VideoRecordEvent.Finalize) {
                 isRecording = false
+                // Always release the torch as soon as capture finalizes; never keep it on during edit/upload.
+                flashOn = false
+                runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                runCatching { imageCapture?.flashMode = ImageCapture.FLASH_MODE_OFF }
                 if (!event.hasError()) {
                     selectedUri = Uri.fromFile(outFile)
                     isVideo = true
@@ -449,12 +459,12 @@ fun CreateUploadScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Capture mode row (15s | 60s | 3m | Photo)
+        // Capture mode row (15s | 60s | 10m | Photo)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("15s", "60s", "3m", "Photo").forEach { m ->
+            listOf("15s", "60s", "10m", "Photo").forEach { m ->
                 val active = captureMode == m
                 Surface(
                     color = if (active) NeonCyan else CardSurface,
@@ -580,6 +590,7 @@ fun CreateUploadScreen(
                     onDispose {
                         runCatching { activeRecording?.stop() }
                         runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                        runCatching { imageCapture?.flashMode = ImageCapture.FLASH_MODE_OFF }
                         boundCamera = null
                         imageCapture = null
                         videoCapture = null
@@ -685,6 +696,9 @@ fun CreateUploadScreen(
                         onClick = {
                             activeRecording?.stop()
                             isRecording = false
+                            flashOn = false
+                            runCatching { boundCamera?.cameraControl?.enableTorch(false) }
+                            runCatching { imageCapture?.flashMode = ImageCapture.FLASH_MODE_OFF }
                             isCameraOpen = false
                         },
                         modifier = Modifier
