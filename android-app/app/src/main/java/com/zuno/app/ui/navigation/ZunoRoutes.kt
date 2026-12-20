@@ -10,7 +10,6 @@ sealed class ZunoRoute(val route: String) {
     data object Inbox : ZunoRoute("inbox")
     data object Profile : ZunoRoute("profile")
     data object OwnerControl : ZunoRoute("owner_control")
-    data object Live : ZunoRoute("live")
     data object Settings : ZunoRoute("settings")
 
     data object CreatorProfile : ZunoRoute("creator_profile/{uid}") {
