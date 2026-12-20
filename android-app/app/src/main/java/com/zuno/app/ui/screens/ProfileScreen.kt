@@ -246,12 +246,6 @@ fun ProfileScreen(
                     showMenuDrawer = false
                     onOpenSettings()
                 }
-                if (uiState.isOwner) {
-                    DrawerMenuRow(Icons.Filled.Shield, "Owner Control Panel", "Users, Treasury, Live & Blue Tick approvals") {
-                        showMenuDrawer = false
-                        onOpenOwnerControl()
-                    }
-                }
                 DrawerMenuRow(Icons.AutoMirrored.Filled.ExitToApp, "Sign Out", "Log out of this device") {
                     showMenuDrawer = false
                     onSignOut()
@@ -607,21 +601,6 @@ private fun ProfileContentGrid(
 
                     if (isOwnProfile) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                color = CardSurface,
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, AmberWarn.copy(alpha = 0.5f)),
-                                modifier = Modifier.clickable(onClick = onOpenBuyCoins),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(Icons.Filled.MonetizationOn, contentDescription = null, tint = AmberWarn, modifier = Modifier.size(15.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("${coinsBalance}c", color = AmberWarn, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                                }
-                            }
                             if (isOwner) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 IconButton(onClick = onOpenOwnerControl) {

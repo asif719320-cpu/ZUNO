@@ -861,23 +861,6 @@ export function ProfileScreen({
 
                 {currentUserRole === 'owner' && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuDrawerOpen(false);
-                        onOpenAdminPanel();
-                      }}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2.5 text-left text-white hover:bg-white/5 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-3">
-                        <ShieldCheck className="h-4 w-4 text-[#00E5FF]" />
-                        <span className="font-medium">Owner Control</span>
-                      </span>
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[#00E5FF]">
-                        {totalRegisteredUsersCount} IDs
-                        <ChevronRight className="h-4 w-4 text-slate-400" />
-                      </span>
-                    </button>
                     {onOpenOwnerWalletSettings && (
                       <button
                         type="button"
@@ -1393,22 +1376,6 @@ export function ProfileScreen({
                   </span>
                 </button>
 
-                {currentUserRole === 'owner' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSettingsOpen(false);
-                      onOpenAdminPanel();
-                    }}
-                    className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-white/5 cursor-pointer"
-                  >
-                    <span className="flex items-center gap-3">
-                      <ShieldCheck className="h-4 w-4 text-[#00E5FF]" />
-                      <span className="text-sm font-medium">Owner Control</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-slate-400" />
-                  </button>
-                )}
               </div>
             </div>
 
@@ -1667,18 +1634,6 @@ export function ProfileScreen({
                 <p className="text-xs text-slate-300">
                   Your account is queued for Owner inspection and approval.
                 </p>
-                {currentUserRole === 'owner' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLiveGateOpen(false);
-                      onOpenAdminPanel();
-                    }}
-                    className="w-full min-h-[40px] rounded-xl bg-[#00E5FF] text-xs font-bold text-[#05091A] cursor-pointer"
-                  >
-                    Open Owner Control
-                  </button>
-                )}
               </div>
             ) : liveStatus === 'rejected' ? (
               <div className="rounded-2xl bg-rose-500/10 border border-rose-400/40 p-4 space-y-2">
