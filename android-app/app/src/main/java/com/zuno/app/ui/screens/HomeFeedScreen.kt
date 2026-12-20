@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -43,6 +44,8 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -113,6 +116,7 @@ fun HomeFeedScreen(
     val playbackState by playbackManager.state.collectAsStateWithLifecycle()
     var commentSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
     var giftSheetVideo by remember { mutableStateOf<VideoPost?>(null) }
+    var actionMenuVideoId by remember { mutableStateOf<String?>(null) }
     var showBuyCoinsDialog by remember { mutableStateOf(false) }
     var captionsEnabled by remember(uiState.local.privacySettings.autoCaptionsDefault) {
         mutableStateOf(uiState.local.privacySettings.autoCaptionsDefault)
@@ -452,45 +456,55 @@ fun HomeFeedScreen(
                                 onClick = { giftSheetVideo = video },
                             )
 
-                            FeedActionButton(
-                                icon = if (isSaved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                                tint = if (isSaved) NeonCyan else TextPrimary,
-                                label = if (isSaved) "Saved" else "Save",
-                                onClick = { viewModel.toggleSaveVideo(video.id) },
-                            )
-
-                            FeedActionButton(
-                                icon = Icons.Filled.Compare,
-                                tint = TextPrimary,
-                                label = "Duet",
-                                onClick = {
-                                    viewModel.startDuet(video)
-                                    onOpenCreateDuet()
-                                },
-                            )
-
-                            FeedActionButton(
-                                icon = Icons.Filled.Share,
-                                tint = TextPrimary,
-                                label = "Share",
-                                onClick = {
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            "Watch ${video.creatorName} on ZUNO: ${video.caption.ifBlank { video.title }}"
-                                        )
-                                    }
-                                    context.startActivity(Intent.createChooser(sendIntent, "Share ZUNO Video"))
-                                },
-                            )
-
-                            FeedActionButton(
-                                icon = Icons.Filled.Visibility,
-                                tint = TextMuted,
-                                label = ZunoDomainRules.formatCompactCount(video.viewsCount),
-                                onClick = {},
-                            )
+                            Box {
+                                IconButton(onClick = { actionMenuVideoId = video.id }) {
+                                    Icon(Icons.Filled.MoreVert, contentDescription = "More video actions", tint = TextPrimary)
+                                }
+                                DropdownMenu(
+                                    expanded = actionMenuVideoId == video.id,
+                                    onDismissRequest = { actionMenuVideoId = null },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(if (isSaved) "Remove from Saved" else "Save video") },
+                                        onClick = {
+                                            viewModel.toggleSaveVideo(video.id)
+                                            actionMenuVideoId = null
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Duet") },
+                                        onClick = {
+                                            actionMenuVideoId = null
+                                            viewModel.startDuet(video)
+                                            onOpenCreateDuet()
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Share") },
+                                        onClick = {
+                                            actionMenuVideoId = null
+                                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(
+                                                    Intent.EXTRA_TEXT,
+                                                    "Watch ${video.creatorName} on ZUNO: ${video.caption.ifBlank { video.title }}"
+                                                )
+                                            }
+                                            context.startActivity(Intent.createChooser(sendIntent, "Share ZUNO Video"))
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Repost (coming soon)", color = TextMuted) },
+                                        enabled = false,
+                                        onClick = {},
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Views: ${ZunoDomainRules.formatCompactCount(video.viewsCount)}") },
+                                        enabled = false,
+                                        onClick = {},
+                                    )
+                                }
+                            }
                         }
 
                         // Bottom-left creator, CC & caption info
