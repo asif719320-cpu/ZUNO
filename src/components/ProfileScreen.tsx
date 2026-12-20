@@ -861,23 +861,6 @@ export function ProfileScreen({
 
                 {currentUserRole === 'owner' && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMenuDrawerOpen(false);
-                        onOpenAdminPanel();
-                      }}
-                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2.5 text-left text-white hover:bg-white/5 cursor-pointer"
-                    >
-                      <span className="flex items-center gap-3">
-                        <ShieldCheck className="h-4 w-4 text-[#00E5FF]" />
-                        <span className="font-medium">Owner Control</span>
-                      </span>
-                      <span className="flex items-center gap-1.5 text-xs font-semibold text-[#00E5FF]">
-                        {totalRegisteredUsersCount} IDs
-                        <ChevronRight className="h-4 w-4 text-slate-400" />
-                      </span>
-                    </button>
                     {onOpenOwnerWalletSettings && (
                       <button
                         type="button"
@@ -1393,22 +1376,6 @@ export function ProfileScreen({
                   </span>
                 </button>
 
-                {currentUserRole === 'owner' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSettingsOpen(false);
-                      onOpenAdminPanel();
-                    }}
-                    className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-white/5 cursor-pointer"
-                  >
-                    <span className="flex items-center gap-3">
-                      <ShieldCheck className="h-4 w-4 text-[#00E5FF]" />
-                      <span className="text-sm font-medium">Owner Control</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-slate-400" />
-                  </button>
-                )}
               </div>
             </div>
 
