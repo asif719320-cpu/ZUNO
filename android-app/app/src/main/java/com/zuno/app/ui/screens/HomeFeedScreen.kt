@@ -403,7 +403,7 @@ fun HomeFeedScreen(
                                 .align(Alignment.BottomEnd)
                                 .padding(end = 12.dp, bottom = 18.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp),
                         ) {
                             Box(contentAlignment = Alignment.BottomCenter) {
                                 ZunoAvatar(
@@ -751,7 +751,7 @@ private fun FeedActionButton(
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
+                .size(36.dp)
                 .clip(CircleShape)
                 .background(MidnightAbyss.copy(alpha = 0.45f))
                 .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
@@ -761,7 +761,7 @@ private fun FeedActionButton(
                 imageVector = icon,
                 contentDescription = label,
                 tint = tint,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
