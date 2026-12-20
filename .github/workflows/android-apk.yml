@@ -3,7 +3,7 @@ name: Build ZUNO Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master, fix/live-verifier-crash, profile-owner-control-cleanup ]
+    branches: [ main, master, fix/live-verifier-crash, profile-owner-control-cleanup, camera-studio-flash-fix ]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-apk.yml'
