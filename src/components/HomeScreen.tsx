@@ -7,6 +7,7 @@ import {
   Heart,
   MessageCircle,
   Music,
+  MoreVertical,
   Pause,
   Play,
   Plus,
@@ -143,6 +144,7 @@ export function HomeScreen({
   const [giftBurst, setGiftBurst] = useState<string | null>(null);
   const [videoDurationSec, setVideoDurationSec] = useState<number | null>(null);
   const [shareBonus, setShareBonus] = useState<Record<string, number>>({});
+  const [actionMenuVideoId, setActionMenuVideoId] = useState<string | null>(null);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -814,18 +816,45 @@ export function HomeScreen({
                     <span className="text-[10px] font-semibold text-white drop-shadow">Gift</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onToggleSave(item.id)}
-                    aria-label={isSaved ? 'Remove bookmark' : 'Save video'}
-                    className="flex flex-col items-center gap-0.5 min-w-[44px] cursor-pointer"
-                  >
-                    <Bookmark
-                      className={`h-6 w-6 drop-shadow ${
-                        isSaved ? 'fill-[#00E5FF] text-[#00E5FF]' : 'text-white'
-                      }`}
-                    />
-                  </button>
+                  <div className="relative flex flex-col items-center">
+                    <button
+                      type="button"
+                      onClick={() => setActionMenuVideoId((id) => id === item.id ? null : item.id)}
+                      aria-label="More video actions"
+                      aria-expanded={actionMenuVideoId === item.id}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-black/35 text-white hover:bg-black/60"
+                    >
+                      <MoreVertical className="h-6 w-6" />
+                    </button>
+                    {actionMenuVideoId === item.id && (
+                      <div className="absolute right-10 bottom-0 z-40 min-w-40 overflow-hidden rounded-xl border border-white/15 bg-[#0A112C]/95 py-1 text-left shadow-xl backdrop-blur-md">
+                        <button
+                          type="button"
+                          onClick={() => { onToggleSave(item.id); setActionMenuVideoId(null); }}
+                          className="block w-full px-4 py-2.5 text-left text-xs font-semibold text-white hover:bg-white/10"
+                        >
+                          {isSaved ? 'Remove from Saved' : 'Save video'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { onStartDuet(item); setActionMenuVideoId(null); }}
+                          className="block w-full px-4 py-2.5 text-left text-xs font-semibold text-white hover:bg-white/10"
+                        >
+                          Duet
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { void handleShareVideo(item); setActionMenuVideoId(null); }}
+                          className="block w-full px-4 py-2.5 text-left text-xs font-semibold text-white hover:bg-white/10"
+                        >
+                          Share
+                        </button>
+                        <div className="border-t border-white/10 px-4 py-2.5 text-xs text-slate-500">
+                          Repost — coming soon
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Default Auto-Captions if enabled in settings */}
