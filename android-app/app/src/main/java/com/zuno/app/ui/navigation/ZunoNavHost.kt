@@ -63,7 +63,6 @@ import com.zuno.app.ui.screens.CreatorProfileScreen
 import com.zuno.app.ui.screens.ExploreScreen
 import com.zuno.app.ui.screens.HomeFeedScreen
 import com.zuno.app.ui.screens.InboxScreen
-import com.zuno.app.ui.screens.LiveScreen
 import com.zuno.app.ui.screens.OwnerControlScreen
 import com.zuno.app.ui.screens.ProfileScreen
 import com.zuno.app.ui.screens.SettingsPrivacyScreen
@@ -282,7 +281,7 @@ fun ZunoNavHost(
                     playbackManager = viewModel.playbackManager,
                     pagerState = homePagerState,
                     onOpenSearch = { navigateToStep(ZunoRoute.Explore.route) },
-                    onOpenLive = { navigateToStep(ZunoRoute.Live.route) },
+                    onOpenLive = {},
                     onOpenCreateDuet = { navigateToStep(ZunoRoute.Create.route) },
                     onOpenCreatorProfile = { uid ->
                         if (uid == uiState.currentUser?.uid) {
@@ -339,7 +338,7 @@ fun ZunoNavHost(
                             navigateToStep(ZunoRoute.CreatorProfile.create(uid))
                         }
                     },
-                    onOpenLive = { navigateToStep(ZunoRoute.Live.route) },
+                    onOpenLive = {},
                     onMarkNotificationRead = viewModel::markNotificationRead,
                     onActivateBlueTick = viewModel::activateBlueTick,
                 )
@@ -352,17 +351,9 @@ fun ZunoNavHost(
                     onOpenCreatorProfile = { uid -> navigateToStep(ZunoRoute.CreatorProfile.create(uid)) },
                     onOpenOwnerControl = { navigateToStep(ZunoRoute.OwnerControl.route) },
                     onOpenSettings = { navigateToStep(ZunoRoute.Settings.route) },
-                    onOpenLive = { navigateToStep(ZunoRoute.Live.route) },
+                    onOpenLive = {},
                     onSignOut = viewModel::signOut,
                     onSelectVideoInFeed = openVideoInFeed,
-                )
-            }
-
-            composable(ZunoRoute.Live.route) {
-                LiveScreen(
-                    uiState = uiState,
-                    viewModel = viewModel,
-                    onBack = { navController.popBackStack() },
                 )
             }
 
